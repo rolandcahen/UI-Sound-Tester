@@ -111,6 +111,28 @@ window.PageRenderer = (function () {
     return { loadFolder, refreshFiles, mountSlotList, getBufferFn, setFolder };
   }
 
+  // Titre + commentaire de la page, communs à tous les templates (évite de dupliquer
+  // le <h2> dans chaque fichier de js/templates/). Le commentaire est éditable : sa
+  // valeur par défaut vient de pageConfig.description, mais toute modification est
+  // persistée en localStorage (et peut être transportée par une fiche, cf. profile-store.js).
+  function renderPageHeader(rootEl, pageConfig) {
+    const title = document.createElement('h2');
+    title.textContent = pageConfig.title;
+    rootEl.appendChild(title);
+
+    const descKey = window.StorageKeys.descriptionKey(pageConfig.id);
+    const stored = localStorage.getItem(descKey);
+
+    const textarea = document.createElement('textarea');
+    textarea.className = 'page-description';
+    textarea.placeholder = 'Commentaire sur cette page...';
+    textarea.value = stored !== null ? stored : (pageConfig.description || '');
+    textarea.addEventListener('input', () => {
+      localStorage.setItem(descKey, textarea.value);
+    });
+    rootEl.appendChild(textarea);
+  }
+
   async function render(pageConfig, rootEl, rootFolderHandle) {
     rootEl.innerHTML = '';
     const templateFn = templateRegistry[pageConfig.template];
@@ -118,6 +140,7 @@ window.PageRenderer = (function () {
       rootEl.textContent = 'Template inconnu : ' + pageConfig.template;
       return null;
     }
+    renderPageHeader(rootEl, pageConfig);
     const controller = createSlotController(pageConfig);
     templateFn(rootEl, pageConfig, controller);
     await controller.loadFolder(rootFolderHandle);

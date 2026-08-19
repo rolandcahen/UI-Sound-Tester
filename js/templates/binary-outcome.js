@@ -7,10 +7,6 @@ window.PageRenderer.registerTemplate('binary-outcome', function (rootEl, pageCon
   const wrap = document.createElement('div');
   wrap.className = 'template binary-outcome-template';
 
-  const title = document.createElement('h2');
-  title.textContent = pageConfig.title;
-  wrap.appendChild(title);
-
   const [positiveSlot, negativeSlot] = pageConfig.slots;
 
   const controlWrap = document.createElement('div');

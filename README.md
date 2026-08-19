@@ -23,20 +23,23 @@ dans un DAW — sans serveur, sans installation.
 6. Les assignations (quel fichier sur quel slot) et les choix de dossier par slot sont
    mémorisés automatiquement : ils restent actifs quand vous changez de page et reviennent,
    et même si vous fermez et rouvrez l'outil.
+7. Chaque page a un commentaire sous le titre (pré-rempli à partir de la nomenclature),
+   directement modifiable dans la zone de texte — sauvegardé automatiquement au fil de
+   la frappe.
 
 ## Fiches de configuration (sauvegarder / charger un jeu de choix)
 
 En haut à droite : un champ **"Nom de la fiche"** + deux boutons.
 
 - **Enregistrer la fiche** : écrit un fichier `.json` (nom de fiche, dossier racine utilisé,
-  et la liste complète des assignations son/dossier par page et par slot) à l'endroit de
-  votre choix. Utile pour figer et comparer plusieurs propositions (ex: une fiche par
-  commanditaire ou par piste sonore envisagée).
+  la liste complète des assignations son/dossier par page et par slot, et les commentaires
+  personnalisés par page) à l'endroit de votre choix. Utile pour figer et comparer
+  plusieurs propositions (ex: une fiche par commanditaire ou par piste sonore envisagée).
 - **Charger une fiche** : relit un fichier `.json` précédemment enregistré et réapplique
-  toutes ses assignations (les pages/slots qui n'existent plus dans l'outil sont ignorés
-  sans erreur). Les fichiers eux-mêmes doivent toujours être présents dans le dossier
-  racine actuellement sélectionné — la fiche ne contient que des noms de fichiers, pas
-  les sons eux-mêmes.
+  toutes ses assignations et commentaires (les pages/slots qui n'existent plus dans l'outil
+  sont ignorés sans erreur). Les fichiers eux-mêmes doivent toujours être présents dans le
+  dossier racine actuellement sélectionné — la fiche ne contient que des noms de fichiers,
+  pas les sons eux-mêmes.
 
 ## Pages actuelles (section A - Sons de feedback, d'après "Détails Sons d'interactions Août 2026.rtf")
 
@@ -86,6 +89,26 @@ enfoncé) ou `onmouseout`. `mode` : `oneshot` ou `loop`.
 Si la forme d'interaction est nouvelle (aucun des 5 templates existants ne convient),
 créez un nouveau fichier dans `js/templates/`, enregistrez-le via
 `window.PageRenderer.registerTemplate(...)`, et chargez-le dans `index.html`.
+
+## Adapter ce testeur à un nouveau projet
+
+Le "projet" actif (celui qui s'ouvre directement, sans aucune étape de sélection) est
+entièrement défini par 2 fichiers :
+
+- **`js/app-config.js`** — nom de l'outil affiché dans l'en-tête et le titre de l'onglet.
+- **`js/pages-config.js`** — la liste des pages/situations (voir section précédente).
+
+Tout le reste est le "moteur", indépendant du projet, à ne pas modifier en temps normal :
+`index.html`, `css/style.css`, et tous les fichiers de `js/` sauf les deux ci-dessus
+(y compris `js/templates/*.js`, réutilisables tels quels tant que la forme d'interaction
+existe déjà — bouton simple, menu déroulant, deux issues mutuellement exclusives, appui
+long, déclencheur unique).
+
+**Pour démarrer un nouveau projet** (nouvelle nomenclature, nouvelle collection de sons) :
+dupliquez tout le dossier (nouveau dépôt Git si besoin), éditez `app-config.js` et
+`pages-config.js`, pointez "Choisir le dossier de sons" vers les nouveaux dossiers de
+sons. Rien d'autre à changer — l'outil actuel continue de fonctionner à l'identique
+puisqu'il n'y a pas de sélecteur de projet au lancement, juste ces 2 fichiers chargés en dur.
 
 ## Pourquoi pas Figma
 

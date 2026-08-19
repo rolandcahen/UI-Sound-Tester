@@ -8,10 +8,6 @@ window.PageRenderer.registerTemplate('hold-button', function (rootEl, pageConfig
   const wrap = document.createElement('div');
   wrap.className = 'template hold-button-template';
 
-  const title = document.createElement('h2');
-  title.textContent = pageConfig.title;
-  wrap.appendChild(title);
-
   const hint = document.createElement('p');
   hint.className = 'template-hint';
   hint.textContent = "Maintenez le clic enfoncé : CLICK-ON au départ, boucle HOLD pendant l'appui, CLICK-OFF au relâchement.";

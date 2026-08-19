@@ -9,10 +9,6 @@ window.PageRenderer.registerTemplate('click-pair', function (rootEl, pageConfig,
   const wrap = document.createElement('div');
   wrap.className = 'template click-pair-template';
 
-  const title = document.createElement('h2');
-  title.textContent = pageConfig.title;
-  wrap.appendChild(title);
-
   const onSlot = pageConfig.slots.find((s) => s.id === 'click-on');
   const offSlot = pageConfig.slots.find((s) => s.id === 'click-off');
   const onoffSlot = pageConfig.slots.find((s) => s.id === 'click-onoff');

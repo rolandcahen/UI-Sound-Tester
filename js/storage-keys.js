@@ -4,6 +4,7 @@ window.StorageKeys = (function () {
   const FOLDER_PREFIX = 'ui-sound-tester:folder:';
   const ASSIGN_PREFIX = 'ui-sound-tester:assign:';
   const MODE_PREFIX = 'ui-sound-tester:mode:';
+  const DESCRIPTION_PREFIX = 'ui-sound-tester:description:';
 
   function folderKey(pageId, slotId) {
     return FOLDER_PREFIX + pageId + ':' + slotId;
@@ -17,5 +18,9 @@ window.StorageKeys = (function () {
     return MODE_PREFIX + pageId + ':' + slotId;
   }
 
-  return { folderKey, assignKey, modeKey };
+  function descriptionKey(pageId) {
+    return DESCRIPTION_PREFIX + pageId;
+  }
+
+  return { folderKey, assignKey, modeKey, descriptionKey };
 })();

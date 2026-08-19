@@ -11,10 +11,6 @@ window.PageRenderer.registerTemplate('single-trigger', function (rootEl, pageCon
   const wrap = document.createElement('div');
   wrap.className = 'template single-trigger-template';
 
-  const title = document.createElement('h2');
-  title.textContent = pageConfig.title;
-  wrap.appendChild(title);
-
   const slot = pageConfig.slots[0];
   const modeKey = window.StorageKeys.modeKey(pageConfig.id, slot.id);
 

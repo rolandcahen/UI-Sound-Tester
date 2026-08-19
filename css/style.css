@@ -95,8 +95,25 @@ body {
   padding: 24px;
 }
 
-.template h2 {
+.page-root > h2 {
   margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.page-description {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  min-height: 98px;
+  margin: 0 0 18px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #555;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  resize: vertical;
 }
 
 .template-hint {

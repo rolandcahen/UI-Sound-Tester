@@ -119,8 +119,15 @@
     }
   });
 
+  function applyAppTitle() {
+    if (!window.AppConfig || !window.AppConfig.title) return;
+    document.getElementById('app-title').textContent = window.AppConfig.title;
+    document.title = window.AppConfig.title;
+  }
+
   async function init() {
     try {
+      applyAppTitle();
       profileNameInput.value = localStorage.getItem(LAST_PROFILE_NAME_KEY) || '';
       buildMenu();
       await selectPage(0);

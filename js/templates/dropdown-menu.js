@@ -6,10 +6,6 @@ window.PageRenderer.registerTemplate('dropdown-menu', function (rootEl, pageConf
   const wrap = document.createElement('div');
   wrap.className = 'template dropdown-menu-template';
 
-  const title = document.createElement('h2');
-  title.textContent = pageConfig.title;
-  wrap.appendChild(title);
-
   const menuWrap = document.createElement('div');
   menuWrap.className = 'dropdown-wrap';
 

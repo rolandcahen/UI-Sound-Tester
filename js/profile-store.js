@@ -1,7 +1,8 @@
 // Fiche de configuration : capture l'ensemble des assignations son/dossier par page et
-// par slot (celles que page-renderer.js persiste déjà en localStorage) dans un fichier
-// JSON nommé, pour pouvoir sauvegarder/partager/recharger un jeu de choix précis
-// (ex: comparer plusieurs propositions envoyées à un commanditaire).
+// par slot, ainsi que les commentaires personnalisés par page (tout ce que
+// page-renderer.js persiste déjà en localStorage) dans un fichier JSON nommé, pour
+// pouvoir sauvegarder/partager/recharger un jeu de choix précis (ex: comparer plusieurs
+// propositions envoyées à un commanditaire).
 window.ProfileStore = (function () {
   function buildProfile(profileName, rootFolderName) {
     const assignments = [];
@@ -15,16 +16,24 @@ window.ProfileStore = (function () {
         assignments.push({ pageId: pageConfig.id, slotId: slot.id, folder, file });
       });
     });
+
+    const descriptions = [];
+    window.PAGES.forEach((pageConfig) => {
+      const text = localStorage.getItem(window.StorageKeys.descriptionKey(pageConfig.id));
+      if (text !== null) descriptions.push({ pageId: pageConfig.id, text });
+    });
+
     return {
       profileName: profileName || '',
       savedAt: new Date().toISOString(),
       rootFolderName: rootFolderName || null,
       assignments,
+      descriptions,
     };
   }
 
-  // Écrit les assignations d'une fiche dans localStorage (pages/slots inconnus ignorés,
-  // ex: fiche plus ancienne référençant une page renommée depuis).
+  // Écrit les assignations et commentaires d'une fiche dans localStorage (pages/slots
+  // inconnus ignorés, ex: fiche plus ancienne référençant une page renommée depuis).
   function applyProfile(profile) {
     (profile.assignments || []).forEach((entry) => {
       const pageConfig = window.PAGES.find((p) => p.id === entry.pageId);
@@ -33,6 +42,11 @@ window.ProfileStore = (function () {
       if (!slot) return;
       if (entry.folder) localStorage.setItem(window.StorageKeys.folderKey(pageConfig.id, slot.id), entry.folder);
       if (entry.file) localStorage.setItem(window.StorageKeys.assignKey(pageConfig.id, slot.id), entry.file);
+    });
+    (profile.descriptions || []).forEach((entry) => {
+      const pageConfig = window.PAGES.find((p) => p.id === entry.pageId);
+      if (!pageConfig) return;
+      localStorage.setItem(window.StorageKeys.descriptionKey(pageConfig.id), entry.text);
     });
   }
 
