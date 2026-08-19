@@ -6,7 +6,7 @@ dans un DAW — sans serveur, sans installation.
 
 ## Utilisation
 
-1. Ouvrez `index.html` par double-clic (dans **Chrome** ou **Edge** — l'API utilisée n'est
+1. Lancez `index.html` par double-clic (dans **Chrome** ou **Edge** — l'API utilisée n'est
    pas supportée par Safari/Firefox).
 2. Cliquez sur **"Choisir le dossier de sons"** et sélectionnez le dossier racine qui
    contient vos sous-dossiers de sons (voir structure attendue ci-dessous).
