@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Smoke test - File System Access API</title>
+</head>
+<body>
+<h1>Smoke test File System Access API (file://)</h1>
+<p>Ouvrez ce fichier par double-clic depuis le Finder (pas de serveur), puis cliquez sur le bouton. Ouvrez la console DevTools (Cmd+Option+J) pour voir le résultat.</p>
+<button id="pick">Choisir un dossier de test</button>
+<pre id="out"></pre>
+<script>
+document.getElementById('pick').addEventListener('click', async () => {
+  const out = document.getElementById('out');
+  try {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      out.textContent = 'ECHEC: showDirectoryPicker indisponible dans ce navigateur.';
+      return;
+    }
+    const dirHandle = await window.showDirectoryPicker();
+    const names = [];
+    for await (const entry of dirHandle.values()) {
+      names.push(entry.kind + ': ' + entry.name);
+    }
+    out.textContent = 'OK - contenu du dossier "' + dirHandle.name + '":\n' + names.join('\n');
+    console.log('OK', dirHandle.name, names);
+  } catch (err) {
+    out.textContent = 'ERREUR: ' + err.name + ' - ' + err.message;
+    console.error(err);
+  }
+});
+</script>
+</body>
+</html>

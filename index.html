@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testeur de sons d'interaction</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="app-header">
+  <h1>Testeur de sons d'interaction</h1>
+  <div class="folder-controls">
+    <span id="root-folder-name">Aucun dossier sélectionné</span>
+    <button type="button" id="pick-folder-btn">Choisir le dossier de sons</button>
+    <button type="button" id="permission-btn" hidden>Reconnecter le dossier de sons</button>
+    <button type="button" id="refresh-btn">Rafraîchir</button>
+  </div>
+  <div class="profile-controls">
+    <input type="text" id="profile-name-input" placeholder="Nom de la fiche">
+    <button type="button" id="save-profile-btn">Enregistrer la fiche</button>
+    <button type="button" id="load-profile-btn">Charger une fiche</button>
+  </div>
+  <span id="status-message" class="status-message"></span>
+</header>
+
+<div class="app-body">
+  <nav id="page-menu" class="page-menu"></nav>
+  <main id="page-root" class="page-root"></main>
+</div>
+
+<!-- Scripts classiques (pas de type="module" : bloqué par Chrome en file://).
+     Ordre de chargement = ordre de dépendance. -->
+<script src="js/idb-store.js"></script>
+<script src="js/folder-access.js"></script>
+<script src="js/audio-engine.js"></script>
+<script src="js/ui-utils.js"></script>
+<script src="js/press-gesture.js"></script>
+<script src="js/storage-keys.js"></script>
+<script src="js/pages-config.js"></script>
+<script src="js/components/sound-slot-list.js"></script>
+<script src="js/page-renderer.js"></script>
+<script src="js/profile-store.js"></script>
+<script src="js/templates/single-trigger.js"></script>
+<script src="js/templates/click-pair.js"></script>
+<script src="js/templates/hold-button.js"></script>
+<script src="js/templates/binary-outcome.js"></script>
+<script src="js/templates/dropdown-menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
