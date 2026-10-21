@@ -25,9 +25,13 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-cp "$ROOT/js/app-config.js" "$COLLECTION/app-config.js"
-cp "$ROOT/js/pages-config.js" "$COLLECTION/pages-config.js"
-echo "✓ Config copiée (app-config.js, pages-config.js)"
+# Une collection archivée dans configs/<nom>/ garde sa propre config ; sinon on prend
+# celle du projet actif (js/), c'est-à-dire celle de l'outil local.
+CONFIG_DIR="$ROOT/configs/$(basename "$COLLECTION")"
+[ -d "$CONFIG_DIR" ] || CONFIG_DIR="$ROOT/js"
+cp "$CONFIG_DIR/app-config.js" "$COLLECTION/app-config.js"
+cp "$CONFIG_DIR/pages-config.js" "$COLLECTION/pages-config.js"
+echo "✓ Config copiée depuis ${CONFIG_DIR#$ROOT/} (app-config.js, pages-config.js)"
 
 # Synchronise récursivement chaque dossier "feuille" (sans sous-dossier, ex: CLICK/,
 # OPEN/...) trouvé sous $1, vers le chemin qualifié correspondant dans $COLLECTION/sons/,

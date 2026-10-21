@@ -118,6 +118,18 @@ Si la forme d'interaction est nouvelle (aucun des 6 templates existants ne convi
 créez un nouveau fichier dans `js/templates/`, enregistrez-le via
 `window.PageRenderer.registerTemplate(...)`, et chargez-le dans `index.html`.
 
+## Collections
+
+- **Active (outil local)** : *Sélection livraison Octobre 2026* — choisir comme dossier
+  racine `__SELECTION_LIVRAISON_OCTOBRE`. Config dans `js/`. Web : `web/feedback-sounds-10-2026/`.
+- **Archivée** : *Août 2026* (toutes les pages de la nomenclature) — config dans
+  `configs/feedback-sounds-2026/`. Web : `web/feedback-sounds-2026/`. Pour la rouvrir dans
+  l'outil local, copier ses 2 fichiers dans `js/` puis rechoisir le dossier de sons d'août.
+
+Chaque collection mémorise ses choix séparément (`storageNamespace` dans `app-config.js`).
+`web/tools/publish.sh` prend automatiquement la config de `configs/<collection>/` quand
+elle existe, sinon celle de `js/`.
+
 ## Adapter ce testeur à un nouveau projet
 
 Le "projet" actif (celui qui s'ouvre directement, sans aucune étape de sélection) est

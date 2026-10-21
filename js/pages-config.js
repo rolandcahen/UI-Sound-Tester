@@ -1,13 +1,13 @@
 // Modèle de données déclaratif : une entrée = une page/situation d'interaction.
-// Basé sur "Détails Sons d'interaction Août 2026". Chaque slot hérite du soundFolder de
-// la page, sauf s'il précise le sien (nécessaire pour les pages qui combinent plusieurs
-// dossiers réels, ex: WIN/FAIL).
+// Collection "Sélection livraison Octobre 2026" (feedback-sounds-10-2026) : seules les
+// pages dont les sons existent dans cette sélection. La config d'août (toutes les pages
+// de la nomenclature) est archivée dans configs/feedback-sounds-2026/.
+// Chaque slot hérite du soundFolder de la page, sauf s'il précise le sien.
 //
 // soundFolder est un chemin qualifié depuis le dossier racine unique choisi dans l'outil
-// (le dossier complet du projet, contenant lui-même "A-SONS DE FEEDBACK" et
-// "B-SONS D'IDENTITE ET CONTENU"). Le premier segment de ce chemin sert aussi à grouper
-// le menu par section (voir main.js) — pas de champ séparé, toujours en phase avec la
-// vraie arborescence de dossiers.
+// (ici __SELECTION_LIVRAISON_OCTOBRE, contenant "A-SONS DE FEEDBACK",
+// "B-SONS D'IDENTITE ET CONTENU" et "DV_FONCTIONS"). Le premier segment de ce chemin sert
+// aussi à grouper le menu par section (voir main.js).
 //
 // Pour ajouter une modalité future : ajouter une entrée ici (+ un nouveau template
 // dans js/templates/ seulement si la forme d'interaction est vraiment inédite).
@@ -25,123 +25,64 @@ window.PAGES = [
     ],
   },
   {
-    id: 'menu-deroulant',
-    title: 'Menu déroulant (MENU)',
-    description: "MENU-ON — Ouverture menu : clicks successifs d'ouverture. MENU-OFF — Fermeture menu : clicks successifs inversés de fermeture du menu précédemment ouvert, disparition du menu. Les sons MENU_TICK sont déclenchés au survol (hover) de chaque item du menu.",
-    template: 'dropdown-menu',
-    soundFolder: 'A-SONS DE FEEDBACK/MENU',
-    slots: [
-      { id: 'menu-on', label: 'MENU-ON (ouverture)', trigger: 'onclick', mode: 'oneshot' },
-      { id: 'menu-off', label: 'MENU-OFF (fermeture)', trigger: 'onclick', mode: 'oneshot' },
-      { id: 'menu-tick', label: "MENU_TICK (survol d'un item)", trigger: 'hover', mode: 'oneshot' },
-    ],
-  },
-  {
-    id: 'validation-yesno',
-    title: 'Validation (YES / NO)',
-    description: 'YES — Simple validation : "oui", son tonique bref de validation. NO — Non/refus de validation : "non", son tonique inverse ou plus grave.',
-    template: 'binary-outcome',
-    soundFolder: 'A-SONS DE FEEDBACK/YES-NO',
-    slots: [
-      { id: 'yes', label: 'YES (validation)', trigger: 'onclick', mode: 'oneshot' },
-      { id: 'no', label: 'NO (refus)', trigger: 'onclick', mode: 'oneshot' },
-    ],
-  },
-  {
     id: 'quiz-winfail',
     title: 'Quiz (WIN / FAIL)',
     description: "WIN — Réussite : bonne réponse au quiz multimédia, son joyeux de victoire. FAIL — Échec : mauvaise réponse au quiz multimédia, son dissonant d'échec.",
     template: 'binary-outcome',
+    soundFolder: 'A-SONS DE FEEDBACK/WIN-FAIL', // WIN et FAIL réunis dans un seul dossier
     slots: [
-      { id: 'win', label: 'WIN (bonne réponse)', trigger: 'onclick', mode: 'oneshot', soundFolder: 'A-SONS DE FEEDBACK/WIN' },
-      { id: 'fail', label: 'FAIL (mauvaise réponse)', trigger: 'onclick', mode: 'oneshot', soundFolder: 'A-SONS DE FEEDBACK/FAIL' },
-    ],
-  },
-  {
-    id: 'annuler-cancel',
-    title: 'Annuler (CANCEL)',
-    description: "CANCEL — Bouton croix : impulsion discrète de feedback d'annulation ou de fermeture de fenêtre, ou son d'effacement.",
-    template: 'single-trigger',
-    soundFolder: 'A-SONS DE FEEDBACK/CANCEL',
-    slots: [
-      { id: 'cancel', label: 'CANCEL (croix, annulation, fermeture)', trigger: 'onclick', mode: 'oneshot' },
-    ],
-  },
-  {
-    id: 'attente-wait',
-    title: 'Attente (WAIT)',
-    description: "WAIT — Attente d'une action de la machine, time out : impulsions itératives.",
-    template: 'single-trigger',
-    soundFolder: 'A-SONS DE FEEDBACK/WAIT',
-    slots: [
-      { id: 'wait', label: 'WAIT (impulsions itératives, time out)', trigger: 'onclick', mode: 'loop' },
+      { id: 'win', label: 'WIN (bonne réponse)', trigger: 'onclick', mode: 'oneshot' },
+      { id: 'fail', label: 'FAIL (mauvaise réponse)', trigger: 'onclick', mode: 'oneshot' },
     ],
   },
   {
     id: 'appui-long-hold',
     title: 'Appui long (HOLD)',
-    description: "HOLD — Appui long : maintien du clic sur un bouton, son entretenu/itératif/bouclé tant que le doigt reste appuyé (~30 sec environ, reprise possible). Précédé d'un CLICK-ON (lancement simultané) et terminé par un CLICK-OFF (au relâchement).",
+    description: "HOLD — Appui long : maintien du clic sur un bouton, son entretenu/itératif/bouclé tant que le doigt reste appuyé (~30 sec environ, reprise possible). START_HOLD au début de l'appui, END_HOLD au relâchement (des CLICK peuvent aussi être choisis via le sélecteur de dossier).",
     template: 'hold-button',
     soundFolder: 'A-SONS DE FEEDBACK/HOLD',
     slots: [
       { id: 'hold', label: 'HOLD (boucle tant que le bouton est maintenu)', trigger: 'whileclickon', mode: 'loop' },
-      { id: 'click-on', label: "CLICK-ON (au début de l'appui)", trigger: 'onclick', mode: 'oneshot', soundFolder: 'A-SONS DE FEEDBACK/CLICK' },
-      { id: 'click-off', label: 'CLICK-OFF (au relâchement)', trigger: 'onmouseout', mode: 'oneshot', soundFolder: 'A-SONS DE FEEDBACK/CLICK' },
-    ],
-  },
-  {
-    id: 'alerte-prompt',
-    title: 'Alerte visiteur (PROMPT)',
-    description: "PROMPT — Attire l'attention du visiteur : trait rapide.",
-    template: 'single-trigger',
-    soundFolder: 'A-SONS DE FEEDBACK/PROMPT',
-    icon: '📢', // événement sans interaction utilisateur : bouton icône plutôt que texte
-    slots: [
-      { id: 'prompt', label: "PROMPT (attire l'attention, trait rapide)", trigger: 'onclick', mode: 'oneshot' },
-    ],
-  },
-  {
-    id: 'erreur-error',
-    title: 'Erreur dispositif (ERROR)',
-    description: "ERROR — Dispositif bloqué : signale aux utilisateurs et aux responsables de la maintenance que le dispositif ne fonctionne plus. Déclenché par le watchdog tant que l'application n'est pas activée.",
-    template: 'single-trigger',
-    soundFolder: 'A-SONS DE FEEDBACK/ERROR',
-    icon: '⚠️', // événement sans interaction utilisateur : bouton icône plutôt que texte
-    slots: [
-      {
-        id: 'error',
-        label: 'ERROR (dispositif bloqué, watchdog)',
-        trigger: 'onclick',
-        mode: 'oneshot', // mode par défaut ; choix one-shot/bouclé exposé dans l'UI (allowModeChoice)
-        allowModeChoice: true,
-      },
+      // ids click-on/click-off attendus par le template hold-button.js
+      { id: 'click-on', label: "START_HOLD (au début de l'appui)", trigger: 'onclick', mode: 'oneshot' },
+      { id: 'click-off', label: 'END_HOLD (au relâchement)', trigger: 'onmouseout', mode: 'oneshot' },
     ],
   },
   // --- Partie B : Sons d'identité et de contenu (A/AV/MM) ---
   {
     id: 'contenu-open-close',
-    title: 'Début / Fin de contenu (OPEN/CLOSE/NEW/END)',
-    description: "OPEN — Démarrage du contenu choisi : passage de l'accroche au contenu (ouverture d'un popup, zoom, contenu dynamique), plutôt AV/MM. CLOSE — Fin de contenu demandée par l'utilisateur (fermeture, inversée d'OPEN). NEW — Nouvel écran/séquence, pour les murmurants qui n'ont pas d'autre son de contenu. END — Fin de contenu, pour les murmurants.",
+    title: 'Début / Fin de contenu (OPEN/CLOSE)',
+    description: "OPEN — Démarrage du contenu choisi : passage de l'accroche au contenu (ouverture d'un popup, zoom, contenu dynamique), plutôt AV/MM. CLOSE — Fin de contenu demandée par l'utilisateur (fermeture, inversée d'OPEN).",
     template: 'multi-trigger',
     contentPlayer: true,
     slots: [
       { id: 'open', label: 'OPEN (démarrage du contenu)', trigger: 'onclick', mode: 'oneshot', soundFolder: "B-SONS D'IDENTITE ET CONTENU/OPEN" },
       { id: 'close', label: 'CLOSE (fin de contenu, demandée)', trigger: 'onclick', mode: 'oneshot', soundFolder: "B-SONS D'IDENTITE ET CONTENU/CLOSE" },
-      { id: 'new', label: 'NEW (nouvel écran, murmurants)', trigger: 'onclick', mode: 'oneshot', soundFolder: "B-SONS D'IDENTITE ET CONTENU/NEW" },
-      { id: 'end', label: 'END (fin de contenu, murmurants)', trigger: 'onclick', mode: 'oneshot', soundFolder: "B-SONS D'IDENTITE ET CONTENU/END" },
     ],
   },
   {
     id: 'virgules-sonores',
-    title: 'Virgules sonores (VIRC/VIRM/VIRL)',
-    description: 'Transitions entre deux séquences, ponctuation. VIRC — courte, 2 à 3 sec. VIRM — moyenne, 3 à 7 sec (partie active forte sans parole 3-4 sec). VIRL — longue, 5 à 12 sec, interlude (partie active forte sans parole 4-8 sec).',
+    title: 'Virgules sonores (VIRG_C / VIRG_L)',
+    description: 'Transitions entre deux séquences, ponctuation. VIRG_C — courte, 2 à 3 sec. VIRG_L — longue, 5 à 12 sec, interlude (partie active forte sans parole 4-8 sec).',
     template: 'multi-trigger',
     soundFolder: "B-SONS D'IDENTITE ET CONTENU/VIRGULE",
     contentPlayer: true,
     slots: [
-      { id: 'virc', label: 'VIRC (courte, 2-3 sec)', trigger: 'onclick', mode: 'oneshot' },
-      { id: 'virm', label: 'VIRM (moyenne, 3-7 sec)', trigger: 'onclick', mode: 'oneshot' },
-      { id: 'virl', label: 'VIRL (longue, 5-12 sec)', trigger: 'onclick', mode: 'oneshot' },
+      { id: 'virc', label: 'VIRG_C (courte, 2-3 sec)', trigger: 'onclick', mode: 'oneshot' },
+      { id: 'virl', label: 'VIRG_L (longue, 5-12 sec)', trigger: 'onclick', mode: 'oneshot' },
+    ],
+  },
+  // --- Fonctions du dispositif ---
+  {
+    id: 'fonctions-plus-moins-egal',
+    title: 'Fonctions (PLUS / MOINS / EGAL)',
+    description: 'PLUS, MOINS, EGAL — sons de fonction du dispositif. (Commentaire à compléter : contexte d\'usage.)',
+    template: 'multi-trigger',
+    soundFolder: 'DV_FONCTIONS',
+    slots: [
+      { id: 'plus', label: 'PLUS', trigger: 'onclick', mode: 'oneshot' },
+      { id: 'moins', label: 'MOINS', trigger: 'onclick', mode: 'oneshot' },
+      { id: 'egal', label: 'EGAL', trigger: 'onclick', mode: 'oneshot' },
     ],
   },
 ];

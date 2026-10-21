@@ -4,6 +4,7 @@
 window.AppConfig = {
   title: "Testeur de sons d'interaction — Roland Cahen PDL 2026-27",
   subtitle: 'Détails Sons d\'interactions Août 2026',
+  storageNamespace: '',  // vide = clés d'origine, pour garder les choix déjà faits en août
 };
 
 // Exemples de contenu proposés dans le lecteur de la partie B (sons d'identité/contenu),

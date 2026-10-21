@@ -13,7 +13,7 @@
   const saveProfileBtn = document.getElementById('save-profile-btn');
   const loadProfileBtn = document.getElementById('load-profile-btn');
   const stopAllBtn = document.getElementById('stop-all-btn');
-  const LAST_PROFILE_NAME_KEY = 'ui-sound-tester:last-profile-name';
+  const LAST_PROFILE_NAME_KEY = window.StorageKeys.lastProfileNameKey();
 
   function showError(err) {
     console.error(err);
