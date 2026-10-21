@@ -121,8 +121,8 @@ window.PAGES = [
   {
     id: 'contenu-open-close',
     title: 'Début / Fin de contenu (OPEN/CLOSE/NEW/END)',
-    description: "OPEN — Démarrage du contenu choisi : passage de l'accroche au contenu (ouverture d'un popup, zoom, contenu dynamique), plutôt AV/MM. CLOSE — Fin de contenu demandée par l'utilisateur (fermeture, inversée d'OPEN). NEW — Nouvel écran/séquence, pour les murmurants qui n'ont pas d'autre son de contenu. END — Fin de contenu, pour les murmurants.",
-    template: 'multi-trigger',
+    description: "OPEN — Démarrage du contenu choisi : passage de l'accroche au contenu (ouverture d'un popup, zoom, contenu dynamique), plutôt AV/MM. CLOSE — Fin de contenu demandée par l'utilisateur (fermeture, inversée d'OPEN). NEW — Nouvel écran/séquence, pour les murmurants qui n'ont pas d'autre son de contenu. END — Fin de contenu, pour les murmurants. Premier clic sur un bouton : son de début (OPEN/NEW). Clic suivant : son de fin (CLOSE/END).",
+    template: 'toggle-pair',
     contentPlayer: true,
     slots: [
       { id: 'open', label: 'OPEN (démarrage du contenu)', trigger: 'onclick', mode: 'oneshot', soundFolder: "B-SONS D'IDENTITE ET CONTENU/OPEN" },
@@ -142,6 +142,17 @@ window.PAGES = [
       { id: 'virc', label: 'VIRC (courte, 2-3 sec)', trigger: 'onclick', mode: 'oneshot' },
       { id: 'virm', label: 'VIRM (moyenne, 3-7 sec)', trigger: 'onclick', mode: 'oneshot' },
       { id: 'virl', label: 'VIRL (longue, 5-12 sec)', trigger: 'onclick', mode: 'oneshot' },
+    ],
+  },
+  {
+    id: 'tapis-sonore',
+    title: 'Tapis sonore (TAPIS)',
+    description: "Tapis sonore continu, peut-être utilisé en INTRO ou en FOND avec ducking.",
+    template: 'single-trigger',
+    soundFolder: "B-SONS D'IDENTITE ET CONTENU/TAPIS",
+    contentPlayer: true,
+    slots: [
+      { id: 'tapis', label: 'TAPIS (continu, clic pour démarrer/arrêter)', trigger: 'onclick', mode: 'loop' },
     ],
   },
 ];

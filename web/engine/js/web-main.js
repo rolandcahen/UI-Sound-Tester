@@ -13,6 +13,7 @@
   const saveProfileBtn = document.getElementById('save-profile-btn');
   const loadProfileBtn = document.getElementById('load-profile-btn');
   const stopAllBtn = document.getElementById('stop-all-btn');
+  const soundsUpdatedAtEl = document.getElementById('sounds-updated-at');
   const LAST_PROFILE_NAME_KEY = window.StorageKeys.lastProfileNameKey();
 
   function showError(err) {
@@ -28,6 +29,20 @@
     if (!window.AppConfig || !window.AppConfig.title) return;
     document.getElementById('app-title').textContent = window.AppConfig.title;
     document.title = window.AppConfig.title;
+  }
+
+  // Date du fichier son le plus récent du manifeste (tous dossiers confondus) — repère
+  // rapide pour savoir si la page a bien été republiée après un ajout/remplacement de
+  // sons, sans avoir à comparer les dossiers à la main.
+  function applySoundsUpdatedAt() {
+    if (!soundsUpdatedAtEl) return;
+    let latest = 0;
+    Object.values((state.manifest && state.manifest.folders) || {}).forEach((files) => {
+      files.forEach((f) => { if (f.lastModified > latest) latest = f.lastModified; });
+    });
+    soundsUpdatedAtEl.textContent = latest
+      ? 'Sons à jour au ' + new Date(latest).toLocaleDateString('fr-FR')
+      : '';
   }
 
   // Section d'une page = premier segment du chemin de son soundFolder (page ou, à
@@ -120,6 +135,7 @@
       setupProfileButtons();
       buildMenu();
       state.manifest = await window.FolderAccess.loadManifest('manifest.json');
+      applySoundsUpdatedAt();
       await selectPage(0);
     } catch (err) {
       showError(err);

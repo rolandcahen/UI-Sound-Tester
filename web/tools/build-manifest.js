@@ -1,9 +1,20 @@
 #!/usr/bin/env node
 // Génère manifest.json pour une collection web, à partir du contenu réel de son
-// dossier sons/ (scanné récursivement). Aucune dépendance (Node standard uniquement).
+// dossier de sons (scanné récursivement). Aucune dépendance (Node standard uniquement).
 //
-// Usage : node web/tools/build-manifest.js web/<collection-slug>
-// À relancer après tout ajout/suppression de fichier son, avant de commit/push.
+// Usage : node tools/build-manifest.js <collection-dir> [sous-dossier-sons] [fichier-sortie]
+//   sous-dossier-sons : nom du sous-dossier à scanner, par défaut "sons". Permet de
+//     générer un manifeste pointant vers une variante allégée (ex: "sons-mp3") sans
+//     toucher au dossier "sons/" original — utile pour publier une version web plus
+//     légère que la copie locale utilisée pour l'édition/écoute qualité.
+//   fichier-sortie : nom du fichier manifeste écrit dans <collection-dir>, par défaut
+//     "manifest.json". À changer si vous ne voulez pas écraser le manifeste par défaut
+//     (ex: générer "manifest.mp3.json" à part, à renommer manifest.json seulement au
+//     moment de l'envoi vers le serveur web).
+// Le nom du sous-dossier scanné est embarqué dans le manifeste (champ "sonsFolder"),
+// lu par engine/js/web-folder-access.js pour savoir où aller chercher les fichiers.
+//
+// À relancer après tout ajout/suppression/renommage de fichier son, avant publication.
 
 const fs = require('fs');
 const path = require('path');
@@ -42,12 +53,14 @@ function collectLeafFolders(dirPath, relativePrefix, folders) {
 
 function main() {
   const collectionDir = process.argv[2];
+  const sonsFolder = process.argv[3] || 'sons';
+  const outputFilename = process.argv[4] || 'manifest.json';
   if (!collectionDir) {
-    console.error('Usage: node web/tools/build-manifest.js web/<collection-slug>');
+    console.error('Usage: node tools/build-manifest.js <collection-dir> [sous-dossier-sons] [fichier-sortie]');
     process.exit(1);
   }
 
-  const sonsDir = path.join(collectionDir, 'sons');
+  const sonsDir = path.join(collectionDir, sonsFolder);
   if (!fs.existsSync(sonsDir)) {
     console.error('Dossier introuvable : ' + sonsDir);
     process.exit(1);
@@ -56,13 +69,13 @@ function main() {
   const folders = {};
   collectLeafFolders(sonsDir, '', folders);
 
-  const manifest = { generatedAt: new Date().toISOString(), folders };
-  const outPath = path.join(collectionDir, 'manifest.json');
+  const manifest = { generatedAt: new Date().toISOString(), sonsFolder, folders };
+  const outPath = path.join(collectionDir, outputFilename);
   fs.writeFileSync(outPath, JSON.stringify(manifest, null, 2) + '\n');
 
   const folderCount = Object.keys(folders).length;
   const totalFiles = Object.values(folders).reduce((sum, f) => sum + f.length, 0);
-  console.log(`${outPath} écrit : ${folderCount} dossier(s), ${totalFiles} fichier(s) audio.`);
+  console.log(`${outPath} écrit (sonsFolder: "${sonsFolder}") : ${folderCount} dossier(s), ${totalFiles} fichier(s) audio.`);
 }
 
 main();

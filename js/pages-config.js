@@ -52,8 +52,8 @@ window.PAGES = [
   {
     id: 'contenu-open-close',
     title: 'Début / Fin de contenu (OPEN/CLOSE)',
-    description: "OPEN — Démarrage du contenu choisi : passage de l'accroche au contenu (ouverture d'un popup, zoom, contenu dynamique), plutôt AV/MM. CLOSE — Fin de contenu demandée par l'utilisateur (fermeture, inversée d'OPEN).",
-    template: 'multi-trigger',
+    description: "OPEN — Démarrage du contenu choisi : passage de l'accroche au contenu (ouverture d'un popup, zoom, contenu dynamique), plutôt AV/MM. CLOSE — Fin de contenu demandée par l'utilisateur (fermeture, inversée d'OPEN). Premier clic sur le bouton : OPEN. Clic suivant : CLOSE.",
+    template: 'toggle-pair',
     contentPlayer: true,
     slots: [
       { id: 'open', label: 'OPEN (démarrage du contenu)', trigger: 'onclick', mode: 'oneshot', soundFolder: "B-SONS D'IDENTITE ET CONTENU/OPEN" },

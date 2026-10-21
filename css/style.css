@@ -23,6 +23,22 @@ body {
   margin: 0;
 }
 
+.sounds-updated-at {
+  font-size: 12px;
+  color: #aaa;
+  white-space: nowrap;
+}
+
+.usage-notice {
+  margin: 0;
+  padding: 8px 20px;
+  background: #eef4fb;
+  border-bottom: 1px solid #d5e3f0;
+  color: #2a4a63;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .folder-controls,
 .profile-controls {
   display: flex;
@@ -258,6 +274,28 @@ body {
 
 .demo-toggle-button.on {
   background: #2e7d32;
+}
+
+/* États du bouton à 3 états de toggle-pair.js (idle -> open -> closing -> idle) —
+   noms distincts de .off/.on ci-dessus (état physique du bouton à 2 états de
+   click-pair.js) pour ne pas les confondre, mêmes couleurs par cohérence visuelle. */
+.demo-toggle-button.idle {
+  background: #fff;
+  color: #1a1a1a;
+  border: 1px solid #ccc;
+}
+
+.demo-toggle-button.open {
+  background: #2e7d32;
+}
+
+.demo-toggle-button.closing {
+  background: #1565c0;
+}
+
+.demo-toggle-button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 /* Validation / Refus */

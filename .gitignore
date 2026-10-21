@@ -4,3 +4,5 @@
 # ni les fichiers son eux-mêmes sur le dépôt GitHub public.
 web/.htpasswd
 web/*/sons/
+web/*/sons-mp3/
+A_ENVOYER_FTP/

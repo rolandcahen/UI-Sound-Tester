@@ -7,9 +7,18 @@
 //   dans les deux modes), le choix est mémorisé et rebranche le bouton en conséquence.
 // - pageConfig.icon : pour les événements sans interaction utilisateur (PROMPT, ERROR),
 //   bouton icône/emoji sans texte plutôt que le bouton d'action standard.
+// - pageConfig.contentPlayer === true affiche en haut un lecteur de contenu (glisser-
+//   déposer audio/vidéo, cf. js/templates/multi-trigger.js) pour tester ce son en
+//   superposition avec un contenu réel (ex: tapis sonore en fond avec ducking).
 window.PageRenderer.registerTemplate('single-trigger', function (rootEl, pageConfig, controller) {
   const wrap = document.createElement('div');
   wrap.className = 'template single-trigger-template';
+
+  if (pageConfig.contentPlayer && window.ContentPlayer) {
+    const playerContainer = document.createElement('div');
+    wrap.appendChild(playerContainer);
+    window.ContentPlayer.mount(playerContainer);
+  }
 
   const slot = pageConfig.slots[0];
   const modeKey = window.StorageKeys.modeKey(pageConfig.id, slot.id);
