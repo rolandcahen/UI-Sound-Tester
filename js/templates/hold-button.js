@@ -25,19 +25,24 @@ window.PageRenderer.registerTemplate('hold-button', function (rootEl, pageConfig
 
   let activeHoldSource = null;
 
+  // onStop se déclenche que l'arrêt vienne d'un relâchement normal ou de "Arrêter tous
+  // les sons" — dans les deux cas CLICK-OFF joue et le bouton redevient visuellement inactif.
+  function onHoldStop() {
+    activeHoldSource = null;
+    window.AudioEngine.preview(controller.getBufferFn(clickOffSlot.id)());
+    btn.classList.remove('pressed');
+  }
+
   function startPress() {
     if (activeHoldSource) return;
     window.AudioEngine.preview(controller.getBufferFn(clickOnSlot.id)());
-    activeHoldSource = window.AudioEngine.startLoop(controller.getBufferFn(holdSlot.id)());
+    activeHoldSource = window.AudioEngine.startLoop(controller.getBufferFn(holdSlot.id)(), onHoldStop);
     btn.classList.add('pressed');
   }
 
   function endPress() {
     if (!activeHoldSource) return;
     window.AudioEngine.stopSource(activeHoldSource);
-    activeHoldSource = null;
-    window.AudioEngine.preview(controller.getBufferFn(clickOffSlot.id)());
-    btn.classList.remove('pressed');
   }
 
   window.PressGesture.bind(btn, { onPress: startPress, onRelease: endPress });

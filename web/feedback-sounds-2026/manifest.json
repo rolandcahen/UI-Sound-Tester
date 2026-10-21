@@ -1,0 +1,726 @@
+{
+  "generatedAt": "2026-08-21T17:44:30.821Z",
+  "folders": {
+    "A-SONS DE FEEDBACK/CANCEL": [
+      {
+        "name": "CANCEL_01_PT.wav",
+        "size": 63982,
+        "lastModified": 1786469722000
+      },
+      {
+        "name": "CANCEL_02_PT.wav",
+        "size": 90276,
+        "lastModified": 1786961048000
+      },
+      {
+        "name": "CANCEL_03_KD.wav",
+        "size": 235254,
+        "lastModified": 1786897229000
+      },
+      {
+        "name": "CANCEL_031_KD.wav",
+        "size": 225704,
+        "lastModified": 1779641506000
+      },
+      {
+        "name": "CANCEL_032_KD.wav",
+        "size": 305038,
+        "lastModified": 1786964305000
+      },
+      {
+        "name": "CANCEL_05_OUPS.wav",
+        "size": 710798,
+        "lastModified": 1787240891000
+      },
+      {
+        "name": "CANCEL_051.wav",
+        "size": 769214,
+        "lastModified": 1787240847000
+      },
+      {
+        "name": "CANCEL_052.wav",
+        "size": 509494,
+        "lastModified": 1787240951000
+      }
+    ],
+    "A-SONS DE FEEDBACK/CLICK": [
+      {
+        "name": "CLICK_05_I.wav",
+        "size": 43116,
+        "lastModified": 1787063686000
+      },
+      {
+        "name": "CLICK_ONOFF_00.wav",
+        "size": 13270,
+        "lastModified": 1786384777000
+      },
+      {
+        "name": "CLICK-OFF_00_MONO.wav",
+        "size": 40028,
+        "lastModified": 1786698421000
+      },
+      {
+        "name": "CLICK-OFF_01.wav",
+        "size": 98256,
+        "lastModified": 1786696734000
+      },
+      {
+        "name": "CLICK-OFF_02.wav",
+        "size": 707148,
+        "lastModified": 1786697097000
+      },
+      {
+        "name": "CLICK-OFF_03.wav",
+        "size": 50072,
+        "lastModified": 1786697383000
+      },
+      {
+        "name": "CLICK-OFF_03rev.wav",
+        "size": 117148,
+        "lastModified": 1786697842000
+      },
+      {
+        "name": "CLICK-ON_00_MONO.wav",
+        "size": 62800,
+        "lastModified": 1786698198000
+      },
+      {
+        "name": "CLICK-ON_01.wav",
+        "size": 13008,
+        "lastModified": 1786696864000
+      },
+      {
+        "name": "CLICK-ON_02.wav",
+        "size": 7592,
+        "lastModified": 1786697013000
+      },
+      {
+        "name": "CLICK-ON_03.wav",
+        "size": 49184,
+        "lastModified": 1786697349000
+      },
+      {
+        "name": "CLICK-ONOFF_02.wav",
+        "size": 1538576,
+        "lastModified": 1786697202000
+      },
+      {
+        "name": "CLICK-ONOFF_03.wav",
+        "size": 20516,
+        "lastModified": 1786698024000
+      },
+      {
+        "name": "CLICK-ONOFF_04.wav",
+        "size": 35798,
+        "lastModified": 1787063426000
+      },
+      {
+        "name": "CLICK-ONOFF_041.wav",
+        "size": 44102,
+        "lastModified": 1787063491000
+      }
+    ],
+    "A-SONS DE FEEDBACK/ERROR": [
+      {
+        "name": "ERROR_01_ELECT-LOOP.wav",
+        "size": 669350,
+        "lastModified": 1786898691000
+      },
+      {
+        "name": "ERROR_02_ELECT-LOOP.wav",
+        "size": 1971054,
+        "lastModified": 1781170645000
+      },
+      {
+        "name": "ERROR_03_MORSE.aif",
+        "size": 9621950,
+        "lastModified": 1782296566000
+      }
+    ],
+    "A-SONS DE FEEDBACK/FAIL": [
+      {
+        "name": "FAIL_01_KD.wav",
+        "size": 413416,
+        "lastModified": 1779887556000
+      },
+      {
+        "name": "FAIL_02_KD.wav",
+        "size": 303846,
+        "lastModified": 1779521135000
+      },
+      {
+        "name": "FAIL_03_CLICKING.wav",
+        "size": 131430,
+        "lastModified": 1786964096000
+      },
+      {
+        "name": "FAIL_03_FALL.wav",
+        "size": 471350,
+        "lastModified": 1787309097000
+      },
+      {
+        "name": "FAIL_031_FALL.wav",
+        "size": 393634,
+        "lastModified": 1786963990000
+      },
+      {
+        "name": "FAIL_04_CLICKING.wav",
+        "size": 247222,
+        "lastModified": 1786964077000
+      },
+      {
+        "name": "FAIL_05_PT.wav",
+        "size": 485110,
+        "lastModified": 1786893769000
+      },
+      {
+        "name": "FAIL_051_PT.wav",
+        "size": 496552,
+        "lastModified": 1779887787000
+      }
+    ],
+    "A-SONS DE FEEDBACK/HOLD": [
+      {
+        "name": "HOLD_00_BLAND-LOOP.wav",
+        "size": 236108,
+        "lastModified": 1786108558000
+      },
+      {
+        "name": "HOLD_01_KD-TOUCH_LOOP.wav",
+        "size": 6459710,
+        "lastModified": 1786897695000
+      },
+      {
+        "name": "HOLD_02_GAME-LOOP.wav",
+        "size": 3201710,
+        "lastModified": 1787123826000
+      },
+      {
+        "name": "HOLD_021_GAME-LOOP.wav",
+        "size": 3204036,
+        "lastModified": 1787124540000
+      },
+      {
+        "name": "HOLD_03_CLICKING-LOOP.wav",
+        "size": 3254780,
+        "lastModified": 1787123456000
+      }
+    ],
+    "A-SONS DE FEEDBACK/MENU": [
+      {
+        "name": "MENU_05_OFF.wav",
+        "size": 123766,
+        "lastModified": 1786894919000
+      },
+      {
+        "name": "MENU_OFF_00.wav",
+        "size": 137328,
+        "lastModified": 1782031130000
+      },
+      {
+        "name": "MENU_OFF_001.wav",
+        "size": 105502,
+        "lastModified": 1786898144000
+      },
+      {
+        "name": "MENU_OFF_01_PT.wav",
+        "size": 239560,
+        "lastModified": 1786892271000
+      },
+      {
+        "name": "MENU_OFF_01-2.wav",
+        "size": 316640,
+        "lastModified": 1786877320000
+      },
+      {
+        "name": "MENU_OFF_01.wav",
+        "size": 419842,
+        "lastModified": 1786877271000
+      },
+      {
+        "name": "MENU_OFF_011_PT.wav",
+        "size": 125872,
+        "lastModified": 1786892496000
+      },
+      {
+        "name": "MENU_OFF_012_PT.wav",
+        "size": 391360,
+        "lastModified": 1786892148000
+      },
+      {
+        "name": "MENU_OFF_02.wav",
+        "size": 59442,
+        "lastModified": 1786640219000
+      },
+      {
+        "name": "MENU_OFF_03.wav",
+        "size": 391424,
+        "lastModified": 1786878980000
+      },
+      {
+        "name": "MENU_OFF_04.wav",
+        "size": 125994,
+        "lastModified": 1787128353000
+      },
+      {
+        "name": "MENU_OFF_05.wav",
+        "size": 125542,
+        "lastModified": 1786894996000
+      },
+      {
+        "name": "MENU_OFF_051.wav",
+        "size": 127318,
+        "lastModified": 1786895221000
+      },
+      {
+        "name": "MENU_OFF_06.wav",
+        "size": 86712,
+        "lastModified": 1787125701000
+      },
+      {
+        "name": "MENU_ON_001.wav",
+        "size": 106390,
+        "lastModified": 1786898229000
+      },
+      {
+        "name": "MENU_ON_01_PT.wav",
+        "size": 389906,
+        "lastModified": 1786892828000
+      },
+      {
+        "name": "MENU_ON_01.wav",
+        "size": 87578,
+        "lastModified": 1786877064000
+      },
+      {
+        "name": "MENU_ON_02.wav",
+        "size": 91058,
+        "lastModified": 1786640206000
+      },
+      {
+        "name": "MENU_ON_03.wav",
+        "size": 185152,
+        "lastModified": 1786878951000
+      },
+      {
+        "name": "MENU_ON_04.wav",
+        "size": 37200,
+        "lastModified": 1786893111000
+      },
+      {
+        "name": "MENU_ON_05.wav",
+        "size": 125542,
+        "lastModified": 1787125677000
+      },
+      {
+        "name": "MENU_ON_051.wav",
+        "size": 126430,
+        "lastModified": 1786895096000
+      },
+      {
+        "name": "MENU_ON_06.wav",
+        "size": 87120,
+        "lastModified": 1787125689000
+      },
+      {
+        "name": "MENU_TICK_00.wav",
+        "size": 8174,
+        "lastModified": 1787125789000
+      },
+      {
+        "name": "MENU_TICK_01.wav",
+        "size": 24130,
+        "lastModified": 1787126550000
+      },
+      {
+        "name": "MENU_TICK_02.wav",
+        "size": 29524,
+        "lastModified": 1787128177000
+      },
+      {
+        "name": "MENU_TICK_03.wav",
+        "size": 20560,
+        "lastModified": 1787128256000
+      },
+      {
+        "name": "MENU_TICK_04.wav",
+        "size": 15290,
+        "lastModified": 1787128305000
+      },
+      {
+        "name": "MENU_TICK_05.wav",
+        "size": 24190,
+        "lastModified": 1787128399000
+      },
+      {
+        "name": "MENU_TICK_06.aif",
+        "size": 13318,
+        "lastModified": 963507756000
+      }
+    ],
+    "A-SONS DE FEEDBACK/PROMPT": [
+      {
+        "name": "PROMPT_00_PT.wav",
+        "size": 62084,
+        "lastModified": 1786893504000
+      },
+      {
+        "name": "PROMPT_01_PT.wav",
+        "size": 890526,
+        "lastModified": 1786381742000
+      },
+      {
+        "name": "PROMPT_03_DRIP.wav",
+        "size": 527658,
+        "lastModified": 1786642582000
+      },
+      {
+        "name": "PROMPT_04_BUB.wav",
+        "size": 964992,
+        "lastModified": 1786692313000
+      },
+      {
+        "name": "PROMPT_05_PTZ.wav",
+        "size": 906886,
+        "lastModified": 1787063184000
+      },
+      {
+        "name": "PROMPT_06_Z.wav",
+        "size": 68152,
+        "lastModified": 1492171021000
+      },
+      {
+        "name": "PROMPT_07_CLICKING.wav",
+        "size": 293736,
+        "lastModified": 1782030877000
+      }
+    ],
+    "A-SONS DE FEEDBACK/WAIT": [
+      {
+        "name": "WAIT_01_ITER-LOOP.wav",
+        "size": 6151254,
+        "lastModified": 1786896920000
+      },
+      {
+        "name": "WAIT_02_CLICKING.wav",
+        "size": 3642524,
+        "lastModified": 1786898470000
+      },
+      {
+        "name": "WAIT_03_PT-OFF.wav",
+        "size": 2122126,
+        "lastModified": 1786896251000
+      },
+      {
+        "name": "WAIT_03-PT-LOOP.wav",
+        "size": 1377094,
+        "lastModified": 1786896142000
+      },
+      {
+        "name": "WAIT_031_PT-ONESHOT.wav",
+        "size": 9938374,
+        "lastModified": 1779887673000
+      }
+    ],
+    "A-SONS DE FEEDBACK/WIN": [
+      {
+        "name": "WIN_01_PT.wav",
+        "size": 900004,
+        "lastModified": 1786021958000
+      },
+      {
+        "name": "WIN_03_ELECT.wav",
+        "size": 2572816,
+        "lastModified": 1787063925000
+      },
+      {
+        "name": "WIN_04_BELL.wav",
+        "size": 1728726,
+        "lastModified": 1787064230000
+      },
+      {
+        "name": "WIN_05_ARP.wav",
+        "size": 601142,
+        "lastModified": 1786706678000
+      }
+    ],
+    "A-SONS DE FEEDBACK/YES-NO": [
+      {
+        "name": "NO_00_SVP.wav",
+        "size": 232062,
+        "lastModified": 1787156923000
+      },
+      {
+        "name": "NO_00.wav",
+        "size": 890526,
+        "lastModified": 1786381742000
+      },
+      {
+        "name": "NO_01.wav",
+        "size": 435546,
+        "lastModified": 1787236624000
+      },
+      {
+        "name": "NO_011_SVP.wav",
+        "size": 485454,
+        "lastModified": 1787156923000
+      },
+      {
+        "name": "NO_02_PT.wav",
+        "size": 485110,
+        "lastModified": 1786893769000
+      },
+      {
+        "name": "NO_021_ARP.wav",
+        "size": 627216,
+        "lastModified": 1787155397000
+      },
+      {
+        "name": "NO_022_SVP.wav",
+        "size": 511206,
+        "lastModified": 1787156923000
+      },
+      {
+        "name": "NO_03_PT.wav",
+        "size": 285432,
+        "lastModified": 1787151337000
+      },
+      {
+        "name": "NO_031_SVP.wav",
+        "size": 514350,
+        "lastModified": 1787156923000
+      },
+      {
+        "name": "NO_033_PT.wav",
+        "size": 418186,
+        "lastModified": 1787151779000
+      },
+      {
+        "name": "NO_04_KD.wav",
+        "size": 192094,
+        "lastModified": 1787153435000
+      },
+      {
+        "name": "NO_041_KD.wav",
+        "size": 167100,
+        "lastModified": 1787153413000
+      },
+      {
+        "name": "NO_042_SVP.wav",
+        "size": 466646,
+        "lastModified": 1787156923000
+      },
+      {
+        "name": "NO_05_ARP.wav",
+        "size": 626328,
+        "lastModified": 1787151551000
+      },
+      {
+        "name": "NO_051_ARP.wav",
+        "size": 669334,
+        "lastModified": 1787151691000
+      },
+      {
+        "name": "NO_052_SVP.wav",
+        "size": 600518,
+        "lastModified": 1787157368000
+      },
+      {
+        "name": "NO_053_ARP.wav",
+        "size": 669334,
+        "lastModified": 1786961319000
+      },
+      {
+        "name": "YES_00.wav",
+        "size": 450756,
+        "lastModified": 1787153636000
+      },
+      {
+        "name": "YES_01.wav",
+        "size": 858798,
+        "lastModified": 1781545503000
+      },
+      {
+        "name": "YES_02_PT.wav",
+        "size": 900022,
+        "lastModified": 1786381977000
+      },
+      {
+        "name": "YES_03_PT.wav",
+        "size": 848068,
+        "lastModified": 1786962193000
+      },
+      {
+        "name": "YES_04_PT.wav",
+        "size": 797524,
+        "lastModified": 1781545970000
+      },
+      {
+        "name": "YES_05_ARP.wav",
+        "size": 646628,
+        "lastModified": 1786961747000
+      },
+      {
+        "name": "YES_051_ARP.wav",
+        "size": 669334,
+        "lastModified": 1786961238000
+      }
+    ],
+    "B-SONS D'IDENTITE ET CONTENU/CLOSE": [
+      {
+        "name": "CLOSE_01_Bell.wav",
+        "size": 2847600,
+        "lastModified": 1781732201000
+      },
+      {
+        "name": "CLOSE_02_ARP.wav",
+        "size": 1596752,
+        "lastModified": 1781862605000
+      },
+      {
+        "name": "CLOSE_03_ARP.wav",
+        "size": 1779334,
+        "lastModified": 1781182315000
+      },
+      {
+        "name": "CLOSE_04_ARP.wav",
+        "size": 1600102,
+        "lastModified": 1781182346000
+      }
+    ],
+    "B-SONS D'IDENTITE ET CONTENU/END": [
+      {
+        "name": "END_01_ARP.wav",
+        "size": 3310992,
+        "lastModified": 1779217682000
+      },
+      {
+        "name": "END_2_KD.wav",
+        "size": 5430876,
+        "lastModified": 1787334147000
+      },
+      {
+        "name": "VELOCE_01.wav",
+        "size": 6877010,
+        "lastModified": 1787329082000
+      },
+      {
+        "name": "VELOCE_02.wav",
+        "size": 6877010,
+        "lastModified": 1787329245000
+      },
+      {
+        "name": "VELOCE_03.wav",
+        "size": 5089318,
+        "lastModified": 1787330100000
+      }
+    ],
+    "B-SONS D'IDENTITE ET CONTENU/NEW": [],
+    "B-SONS D'IDENTITE ET CONTENU/OPEN": [
+      {
+        "name": "OPEN_01_Bell.wav",
+        "size": 886440,
+        "lastModified": 1787239821000
+      },
+      {
+        "name": "OPEN_011_Bell.wav",
+        "size": 1911856,
+        "lastModified": 1787240234000
+      },
+      {
+        "name": "OPEN_012_Bell.wav",
+        "size": 1837654,
+        "lastModified": 1787240222000
+      },
+      {
+        "name": "OPEN_013_Bell.wav",
+        "size": 1125198,
+        "lastModified": 1787240215000
+      },
+      {
+        "name": "OPEN_014_Bell.wav",
+        "size": 1308842,
+        "lastModified": 1787240430000
+      }
+    ],
+    "B-SONS D'IDENTITE ET CONTENU/TAPIS": [
+      {
+        "name": "TAPIS_011.wav",
+        "size": 40029972,
+        "lastModified": 1787323154000
+      },
+      {
+        "name": "TAPIS_02_INTRO.wav",
+        "size": 11691452,
+        "lastModified": 1787323387000
+      }
+    ],
+    "B-SONS D'IDENTITE ET CONTENU/VIRGULE": [
+      {
+        "name": "VIRC_01_ARP.wav",
+        "size": 2433918,
+        "lastModified": 1787330195000
+      },
+      {
+        "name": "VIRC_02_ARP.wav",
+        "size": 2324374,
+        "lastModified": 1787330298000
+      },
+      {
+        "name": "VIRC_03_ARP.wav",
+        "size": 2593510,
+        "lastModified": 1787330371000
+      },
+      {
+        "name": "VIRC_04_ARP.wav",
+        "size": 2566302,
+        "lastModified": 1787330419000
+      },
+      {
+        "name": "VIRC_05_ARP.wav",
+        "size": 2502318,
+        "lastModified": 1787330475000
+      },
+      {
+        "name": "VIRC_06_KD.wav",
+        "size": 2934626,
+        "lastModified": 1781181407000
+      },
+      {
+        "name": "VIRC_07_KD.wav",
+        "size": 640216,
+        "lastModified": 1779887589000
+      },
+      {
+        "name": "VIRC_08_KD.wav",
+        "size": 348344,
+        "lastModified": 1779886741000
+      },
+      {
+        "name": "VIRC_09_KD.wav",
+        "size": 347456,
+        "lastModified": 1779886660000
+      },
+      {
+        "name": "VIRL_03_ARP.wav",
+        "size": 3264142,
+        "lastModified": 1787330334000
+      },
+      {
+        "name": "VIRL_04_ARP.wav",
+        "size": 3223912,
+        "lastModified": 1779217624000
+      },
+      {
+        "name": "VIRL_05_ARP.wav",
+        "size": 3312334,
+        "lastModified": 1787330445000
+      },
+      {
+        "name": "WashFilt_01.wav",
+        "size": 5446112,
+        "lastModified": 1779887416000
+      }
+    ]
+  }
+}

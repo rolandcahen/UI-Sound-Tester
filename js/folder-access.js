@@ -27,19 +27,27 @@ window.FolderAccess = (function () {
     return handle.requestPermission({ mode: 'read' });
   }
 
-  // Retourne le dossier enfant nommé `folderName`, ou null s'il n'existe pas
-  // (les dossiers de sons pourront être créés/renommés après coup par l'utilisateur).
-  async function getSubfolderHandle(rootHandle, folderName) {
-    try {
-      return await rootHandle.getDirectoryHandle(folderName, { create: false });
-    } catch (err) {
-      if (err.name === 'NotFoundError') return null;
-      throw err;
+  // Retourne le dossier désigné par `folderPath` (chemin qualifié depuis la racine,
+  // ex: "A-SONS DE FEEDBACK/CLICK"), en enchaînant un niveau à la fois, ou null si un
+  // niveau du chemin n'existe pas (les dossiers de sons pourront être créés/renommés
+  // après coup par l'utilisateur).
+  async function getSubfolderHandle(rootHandle, folderPath) {
+    const segments = folderPath.split('/').filter(Boolean);
+    let current = rootHandle;
+    for (const segment of segments) {
+      try {
+        current = await current.getDirectoryHandle(segment, { create: false });
+      } catch (err) {
+        if (err.name === 'NotFoundError') return null;
+        throw err;
+      }
     }
+    return current;
   }
 
   // Liste les fichiers audio d'un dossier, triés par nom.
-  // Retourne [{ name, fileHandle, lastModified, size }]
+  // Retourne [{ name, lastModified, size, getFile }] — getFile() est l'interface commune
+  // avec la version web (js/web-folder-access.js), utilisée par audio-engine.js.
   async function listAudioFiles(dirHandle) {
     const entries = [];
     for await (const [name, entryHandle] of dirHandle.entries()) {
@@ -47,24 +55,41 @@ window.FolderAccess = (function () {
       const file = await entryHandle.getFile();
       entries.push({
         name,
-        fileHandle: entryHandle,
         lastModified: file.lastModified,
         size: file.size,
+        getFile: () => entryHandle.getFile(),
       });
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     return entries;
   }
 
-  // Liste les sous-dossiers directs du dossier racine, triés par nom.
-  // Sert à peupler le sélecteur "dossier de sons pour cette page" dans l'UI.
-  async function listSubfolders(dirHandle) {
-    const entries = [];
+  // Parcourt tout l'arbre sous `dirHandle` et ajoute à `results` le chemin qualifié de
+  // chaque dossier "feuille" (sans sous-dossier — donc un vrai dossier de sons, pas un
+  // niveau d'organisation intermédiaire comme "A-SONS DE FEEDBACK").
+  async function collectLeafFolders(dirHandle, pathPrefix, results) {
+    const subdirs = [];
     for await (const [name, entryHandle] of dirHandle.entries()) {
-      if (entryHandle.kind === 'directory') entries.push({ name });
+      if (entryHandle.kind === 'directory') subdirs.push([name, entryHandle]);
     }
-    entries.sort((a, b) => a.name.localeCompare(b.name));
-    return entries;
+    if (subdirs.length === 0) {
+      if (pathPrefix) results.push(pathPrefix);
+      return;
+    }
+    for (const [name, entryHandle] of subdirs) {
+      const childPath = pathPrefix ? pathPrefix + '/' + name : name;
+      await collectLeafFolders(entryHandle, childPath, results);
+    }
+  }
+
+  // Liste tous les dossiers "feuilles" sous le dossier racine (chemins qualifiés,
+  // ex: "A-SONS DE FEEDBACK/CLICK"), quel que soit leur niveau de profondeur — sert à
+  // peupler le sélecteur "Dossier :" par slot dans l'UI.
+  async function listSubfolders(rootHandle) {
+    const results = [];
+    await collectLeafFolders(rootHandle, '', results);
+    results.sort((a, b) => a.localeCompare(b));
+    return results.map((name) => ({ name }));
   }
 
   return {

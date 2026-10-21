@@ -1,0 +1,22 @@
+# Protège tout le dossier web/ (page d'index + toutes les collections + sons) par
+# mot de passe HTTP Basic Auth. Fonctionne sur un hébergement Apache classique.
+#
+# IMPORTANT : remplacez AuthUserFile ci-dessous par le CHEMIN ABSOLU réel de
+# .htpasswd sur votre serveur (pas une URL, un chemin disque, ex:
+# /home/votrecompte/www/web/.htpasswd). Demandez ce chemin à votre hébergeur si
+# vous ne le connaissez pas (souvent visible dans le gestionnaire de fichiers ou
+# la documentation "chemin absolu de mon hébergement").
+AuthType Basic
+AuthName "Accès restreint"
+AuthUserFile /CHEMIN/ABSOLU/A/COMPLETER/web/.htpasswd
+Require valid-user
+
+# Empêche l'affichage du contenu d'un dossier sans index.html (ex: si on visite
+# directement .../sons/CLICK/) — évite d'exposer la liste des fichiers.
+Options -Indexes
+
+# Empêche que .htpasswd soit lui-même servable si jamais AuthUserFile ne
+# s'applique pas (ex: hébergement mal configuré) — défense en profondeur.
+<Files ".htpasswd">
+  Require all denied
+</Files>

@@ -8,13 +8,17 @@ dans un DAW — sans serveur, sans installation.
 
 1. Lancez `index.html` par double-clic (dans **Chrome** ou **Edge** — l'API utilisée n'est
    pas supportée par Safari/Firefox).
-2. Cliquez sur **"Choisir le dossier de sons"** et sélectionnez le dossier racine qui
-   contient vos sous-dossiers de sons (voir structure attendue ci-dessous).
-3. Naviguez entre les pages via le menu de gauche. Chaque slot a son propre sélecteur de
-   dossier (au cas où une page combine plusieurs dossiers réels, ex: WIN/FAIL) : assignez
-   un fichier son à chaque slot (bouton "Assigner"), cliquez sur un nom de fichier pour
-   l'écouter en aperçu, et interagissez avec le contrôle de démonstration pour l'entendre
-   en contexte.
+2. Cliquez sur **"Choisir le dossier de sons"** et sélectionnez le dossier racine
+   **complet du projet** (celui qui contient vos sous-dossiers de section, ex:
+   "A-SONS DE FEEDBACK", "B-SONS D'IDENTITE ET CONTENU" — voir structure attendue
+   ci-dessous). Un seul dossier suffit pour toutes les pages, pas besoin d'en changer en
+   cours de route.
+3. Le menu de gauche est groupé par section (un titre = le nom du sous-dossier
+   correspondant). Naviguez entre les pages via ce menu. Chaque slot a son propre
+   sélecteur de dossier (au cas où une page combine plusieurs dossiers réels, ex:
+   WIN/FAIL) : assignez un fichier son à chaque slot (bouton "Assigner"), cliquez sur un
+   nom de fichier pour l'écouter en aperçu, et interagissez avec le contrôle de
+   démonstration pour l'entendre en contexte.
 4. Éditez un son dans votre DAW, réexportez-le **en écrasant le même nom de fichier**,
    puis cliquez sur **"Rafraîchir"** (ou changez de page puis revenez) : la nouvelle
    version est immédiatement prise en compte.
@@ -26,6 +30,14 @@ dans un DAW — sans serveur, sans installation.
 7. Chaque page a un commentaire sous le titre (pré-rempli à partir de la nomenclature),
    directement modifiable dans la zone de texte — sauvegardé automatiquement au fil de
    la frappe.
+8. **"Arrêter tous les sons"** (en haut) coupe instantanément tout ce qui joue — utile car
+   déclencher un nouveau son ne coupe pas les précédents (volontaire, pour pouvoir les
+   superposer et juger du mixage, notamment sur les pages de la partie B).
+
+**Un seul dossier racine pour tout le projet** : `soundFolder` dans `js/pages-config.js`
+est un chemin qualifié depuis ce dossier racine (ex: `"A-SONS DE FEEDBACK/CLICK"`), pas
+juste un nom de dossier — l'outil descend automatiquement de plusieurs niveaux si besoin.
+Le premier segment de ce chemin sert aussi de titre de section dans le menu.
 
 ## Fiches de configuration (sauvegarder / charger un jeu de choix)
 
@@ -41,9 +53,11 @@ En haut à droite : un champ **"Nom de la fiche"** + deux boutons.
   dossier racine actuellement sélectionné — la fiche ne contient que des noms de fichiers,
   pas les sons eux-mêmes.
 
-## Pages actuelles (section A - Sons de feedback, d'après "Détails Sons d'interactions Août 2026.rtf")
+## Pages actuelles (d'après "Détails Sons d'interaction Août 2026")
 
-| Page | Dossier(s) réel(s) | Template |
+**Section A — Sons de feedback** (dossier `A-SONS DE FEEDBACK/`)
+
+| Page | Sous-dossier(s) | Template |
 |---|---|---|
 | Bouton (CLICK) | `CLICK` | `click-pair` |
 | Menu déroulant (MENU) | `MENU` | `dropdown-menu` |
@@ -55,10 +69,23 @@ En haut à droite : un champ **"Nom de la fiche"** + deux boutons.
 | Alerte visiteur (PROMPT) | `PROMPT` | `single-trigger` |
 | Erreur dispositif (ERROR) | `ERROR` | `single-trigger` |
 
-La section B du document (sons d'identité/contenu : OPEN/CLOSE, NEW/END, VIRC/VIRM/VIRL)
-n'est pas encore intégrée, en attente des dossiers correspondants. Les items marqués ❗️
-(VOL, glisser/déposer) et "à faire plus tard" (VAR, IDLE, annonces) dans le document ne
-sont pas non plus couverts.
+**Section B — Sons d'identité et de contenu** (dossier `B-SONS D'IDENTITE ET CONTENU/`)
+
+| Page | Sous-dossier(s) | Template |
+|---|---|---|
+| Début / Fin de contenu (OPEN/CLOSE/NEW/END) | `OPEN`, `CLOSE`, `NEW`, `END` (un par slot) | `multi-trigger` |
+| Virgules sonores (VIRC/VIRM/VIRL) | `VIRGULE` (partagé) | `multi-trigger` |
+
+Ces deux pages affichent en plus, en haut, un **lecteur de contenu** (glisser-déposer un
+fichier audio ou vidéo, ou cliquer pour en choisir un) : lecture native indépendante du
+moteur des sons d'interaction, pour pouvoir déclencher ces derniers en superposition
+pendant que le contenu joue et juger du résultat en conditions proches du réel. Une liste
+d'exemples par défaut peut être ajoutée sans toucher au code via
+`window.ContentPlayerExamples` dans `js/app-config.js` (vide pour l'instant).
+
+Items laissés de côté (comme documenté dans le fichier source, marqués ❗️ "à discuter" ou
+"à faire plus tard") : VOL, glisser-déposer CLICK-ON/HOLD/CLICK-OFF, annonces
+scientifiques, indication d'orientation, VAR, IDLE.
 
 Chaque page liste tous les fichiers audio du dossier réel qui lui est assigné (par slot,
 modifiable dans l'UI via le sélecteur "Dossier :" — pas besoin d'éditer le code pour
@@ -73,8 +100,9 @@ changer quel dossier alimente quel slot). Formats reconnus :
 {
   id: "identifiant-unique",
   title: "Titre affiché dans le menu",
-  template: "single-trigger", // ou "click-pair", "dropdown-menu", "binary-outcome", "hold-button"
-  soundFolder: "NomDuSousDossierParDefaut",
+  template: "single-trigger", // ou "click-pair", "dropdown-menu", "binary-outcome", "hold-button", "multi-trigger"
+  soundFolder: "NomDeSection/NomDuSousDossier", // chemin qualifié depuis le dossier racine ;
+  // son premier segment ("NomDeSection") sert aussi de titre de section dans le menu
   slots: [
     { id: "mon-slot", label: "Libellé", trigger: "onclick", mode: "oneshot" },
     // soundFolder optionnel par slot, pour surcharger le dossier par défaut de la page
@@ -86,7 +114,7 @@ changer quel dossier alimente quel slot). Formats reconnus :
 `trigger` : `onclick`, `hover`, `whileclickon` (son tant que le bouton est maintenu
 enfoncé) ou `onmouseout`. `mode` : `oneshot` ou `loop`.
 
-Si la forme d'interaction est nouvelle (aucun des 5 templates existants ne convient),
+Si la forme d'interaction est nouvelle (aucun des 6 templates existants ne convient),
 créez un nouveau fichier dans `js/templates/`, enregistrez-le via
 `window.PageRenderer.registerTemplate(...)`, et chargez-le dans `index.html`.
 

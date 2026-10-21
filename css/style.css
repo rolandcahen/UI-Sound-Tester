@@ -46,6 +46,15 @@ body {
   background: #3a3a3a;
 }
 
+#stop-all-btn {
+  border-color: #8a2e2e;
+  background: #5c1f1f;
+}
+
+#stop-all-btn:hover {
+  background: #7a2828;
+}
+
 .profile-controls input {
   border: 1px solid #555;
   background: #1a1a1a;
@@ -69,6 +78,21 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.menu-section-title {
+  padding: 12px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #999;
+  border-top: 1px solid #eee;
+}
+
+.menu-section-title:first-child {
+  padding-top: 0;
+  border-top: none;
 }
 
 .menu-item {
@@ -114,6 +138,73 @@ body {
   border: 1px solid #ddd;
   border-radius: 6px;
   resize: vertical;
+}
+
+/* Lecteur de contenu (audio/vidéo), partie B */
+.content-player {
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  max-width: 640px;
+}
+
+.content-drop-zone {
+  padding: 24px 16px;
+  text-align: center;
+  border: 2px dashed #bbb;
+  border-radius: 8px;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.content-drop-zone:hover,
+.content-drop-zone.drag-over {
+  border-color: #1565c0;
+  background: #f0f6fc;
+  color: #1a1a1a;
+}
+
+.content-examples {
+  margin-top: 10px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.content-examples button {
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.content-player-media {
+  display: block;
+  max-width: 100%;
+}
+
+.content-player-filename {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #666;
+}
+
+.content-player-reset {
+  margin-top: 10px;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 13px;
 }
 
 .template-hint {

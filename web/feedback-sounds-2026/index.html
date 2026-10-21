@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testeur de sons d'interaction</title>
+<link rel="stylesheet" href="../engine/css/style.css">
+</head>
+<body>
+<header class="app-header">
+  <h1 id="app-title">Testeur de sons d'interaction</h1>
+  <div class="profile-controls">
+    <input type="text" id="profile-name-input" placeholder="Nom de la fiche">
+    <button type="button" id="save-profile-btn">Enregistrer la fiche</button>
+    <button type="button" id="load-profile-btn">Charger une fiche</button>
+    <button type="button" id="stop-all-btn">Arrêter tous les sons</button>
+  </div>
+  <span id="status-message" class="status-message"></span>
+</header>
+<p class="usage-notice">
+  Choisissez une fonction dans le menu à gauche, assignez un son à chaque emplacement
+  (bouton « Assigner »), puis testez avec le contrôle interactif de la page. Cliquez sur
+  un nom de fichier pour l'écouter seul. « Arrêter tous les sons » coupe tout instantanément.
+</p>
+
+<div class="app-body">
+  <nav id="page-menu" class="page-menu"></nav>
+  <main id="page-root" class="page-root"></main>
+</div>
+
+<!-- Scripts classiques (pas de type="module"). Moteur partagé dans ../engine/,
+     config et sons propres à cette collection à côté de ce fichier. -->
+<script src="../engine/js/audio-engine.js"></script>
+<script src="../engine/js/ui-utils.js"></script>
+<script src="../engine/js/press-gesture.js"></script>
+<script src="../engine/js/storage-keys.js"></script>
+<script src="../engine/js/web-folder-access.js"></script>
+<script src="app-config.js"></script>
+<script src="pages-config.js"></script>
+<script src="../engine/js/components/sound-slot-list.js"></script>
+<script src="../engine/js/components/content-player.js"></script>
+<script src="../engine/js/page-renderer.js"></script>
+<script src="../engine/js/profile-store.js"></script>
+<script src="../engine/js/templates/single-trigger.js"></script>
+<script src="../engine/js/templates/multi-trigger.js"></script>
+<script src="../engine/js/templates/click-pair.js"></script>
+<script src="../engine/js/templates/hold-button.js"></script>
+<script src="../engine/js/templates/binary-outcome.js"></script>
+<script src="../engine/js/templates/dropdown-menu.js"></script>
+<script src="../engine/js/web-main.js"></script>
+</body>
+</html>

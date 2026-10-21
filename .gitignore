@@ -1,1 +1,6 @@
 .DS_Store
+
+# Version web hébergée sur serveur privé : ne jamais publier les identifiants
+# ni les fichiers son eux-mêmes sur le dépôt GitHub public.
+web/.htpasswd
+web/*/sons/

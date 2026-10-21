@@ -10,6 +10,7 @@
   const folderNameEl = document.getElementById('root-folder-name');
   const pickBtn = document.getElementById('pick-folder-btn');
   const refreshBtn = document.getElementById('refresh-btn');
+  const stopAllBtn = document.getElementById('stop-all-btn');
   const permissionBtn = document.getElementById('permission-btn');
   const statusEl = document.getElementById('status-message');
   const profileNameInput = document.getElementById('profile-name-input');
@@ -26,27 +27,47 @@
     statusEl.textContent = '';
   }
 
+  // Section d'une page = premier segment du chemin de son soundFolder (page ou, à
+  // défaut, premier slot) — jamais un champ séparé, donc toujours en phase avec la
+  // vraie arborescence de dossiers choisie par l'utilisateur.
+  function pageSection(pageConfig) {
+    const folder = pageConfig.soundFolder || (pageConfig.slots[0] && pageConfig.slots[0].soundFolder) || '';
+    return folder.split('/')[0];
+  }
+
   function buildMenu() {
     menuEl.innerHTML = '';
+    let lastSection = null;
     window.PAGES.forEach((pageConfig, index) => {
+      const section = pageSection(pageConfig);
+      if (section && section !== lastSection) {
+        const heading = document.createElement('div');
+        heading.className = 'menu-section-title';
+        heading.textContent = section;
+        menuEl.appendChild(heading);
+        lastSection = section;
+      }
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'menu-item';
       btn.textContent = pageConfig.title;
+      btn.dataset.pageIndex = String(index);
       btn.addEventListener('click', () => selectPage(index));
       menuEl.appendChild(btn);
     });
   }
 
   async function selectPage(index) {
-    Array.from(menuEl.children).forEach((c, i) => c.classList.toggle('active', i === index));
+    Array.from(menuEl.querySelectorAll('.menu-item')).forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.pageIndex) === index);
+    });
     const pageConfig = window.PAGES[index];
     state.currentController = await window.PageRenderer.render(pageConfig, pageRootEl, state.rootHandle);
   }
 
   function activePageIndex() {
-    const idx = Array.from(menuEl.children).findIndex((c) => c.classList.contains('active'));
-    return idx === -1 ? 0 : idx;
+    const activeBtn = menuEl.querySelector('.menu-item.active');
+    return activeBtn ? Number(activeBtn.dataset.pageIndex) : 0;
   }
 
   function updateFolderLabel() {
@@ -89,6 +110,10 @@
     } catch (err) {
       showError(err);
     }
+  });
+
+  stopAllBtn.addEventListener('click', () => {
+    window.AudioEngine.stopAll();
   });
 
   saveProfileBtn.addEventListener('click', async () => {
