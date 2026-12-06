@@ -74,9 +74,10 @@ private:
     juce::OwnedArray<SourceRow> rows;
 
     juce::Label layoutLabel, hrtfLabel, hrtfName, rotLabel, masterLabel, headerAz, headerEl, headerDist, headerGain;
-    juce::Label floorLabel, ceilLabel, floorHLabel, ceilHLabel;
-    juce::Slider floorGainSlider, floorHeightSlider, ceilGainSlider, ceilHeightSlider;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> floorGainAtt, floorHeightAtt, ceilGainAtt, ceilHeightAtt;
+    juce::Label floorLabel, ceilLabel, reflLevelHeader, reflHeightHeader, reflDampHeader;
+    juce::Slider floorGainSlider, floorHeightSlider, floorDampSlider, ceilGainSlider, ceilHeightSlider, ceilDampSlider;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> floorGainAtt, floorHeightAtt, floorDampAtt,
+                                                                          ceilGainAtt, ceilHeightAtt, ceilDampAtt;
     juce::ComboBox layoutBox;
     juce::TextButton applyLayoutBtn, loadSofaBtn, defaultHrtfBtn;
     juce::Slider rotSlider, masterSlider;
@@ -84,6 +85,7 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
 
     juce::Label status;
+    std::unique_ptr<juce::TooltipWindow> tooltipWindow;
     std::array<float, 2> outLevels {};
     int lastStamp = -1, lastSources = -1;
 

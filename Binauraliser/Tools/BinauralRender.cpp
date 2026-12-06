@@ -8,8 +8,8 @@
 //   --el  e1,e2,...                  élévations en degrés
 //   --gain g1,g2,...                 gains par source en dB
 //   --dist d1,d2,...                 distances en mètres (défaut 3 m)
-//   --floor dB,hauteur               réflexion du sol : niveau, hauteur des oreilles (m) ; --floor off
-//   --ceiling dB,hauteur             réflexion du plafond : niveau, hauteur au-dessus des oreilles (m)
+//   --floor dB,hauteur,absorption    réflexion du sol : niveau, hauteur des oreilles (m), absorption des aigus (%) ; --floor off
+//   --ceiling dB,hauteur,absorption  réflexion du plafond : niveau, hauteur au-dessus des oreilles (m), absorption (%)
 //   --rotation deg                   rotation de toute la scène
 //   --master dB                      gain de sortie
 //   --sofa fichier.sofa              autre HRTF que le KU100 par défaut
@@ -99,7 +99,7 @@ int main (int argc, char** argv)
     p.applyLayout (mode, nCh);
 
     const auto az = parseList (opt ("--az")), el = parseList (opt ("--el")), gn = parseList (opt ("--gain")), ds = parseList (opt ("--dist"));
-    auto surface = [&] (const char* name, const char* gainId, const char* heightId)
+    auto surface = [&] (const char* name, const char* gainId, const char* heightId, const char* dampId)
     {
         const auto v = opt (name);
         if (v.isEmpty()) return;
@@ -107,9 +107,10 @@ int main (int argc, char** argv)
         const auto l = parseList (v);
         if (l.size() > 0) setParam (p, gainId, l[0]);
         if (l.size() > 1) setParam (p, heightId, l[1]);
+        if (l.size() > 2) setParam (p, dampId, l[2]);
     };
-    surface ("--floor", "floorGain", "floorHeight");
-    surface ("--ceiling", "ceilGain", "ceilHeight");
+    surface ("--floor", "floorGain", "floorHeight", "floorDamp");
+    surface ("--ceiling", "ceilGain", "ceilHeight", "ceilDamp");
     for (int i = 0; i < nCh; ++i)
     {
         if (i < az.size()) setParam (p, "az" + juce::String (i + 1), az[i]);
@@ -123,9 +124,11 @@ int main (int argc, char** argv)
 
     std::printf ("%s : %d canaux, %.1f kHz, %.2f s\nHRTF : %s\n", inFile.getFileName().toRawUTF8(), nCh, sr / 1000.0,
                  len / sr, p.getHrtfName().toRawUTF8());
-    std::printf ("Sol : %.1f dB, oreilles a %.2f m   Plafond : %.1f dB, %.2f m au-dessus des oreilles\n",
+    std::printf ("Sol : %.1f dB, oreilles a %.2f m, absorption %.0f %%   Plafond : %.1f dB, %.2f m au-dessus des oreilles, absorption %.0f %%\n",
                  p.apvts.getRawParameterValue ("floorGain")->load(), p.apvts.getRawParameterValue ("floorHeight")->load(),
-                 p.apvts.getRawParameterValue ("ceilGain")->load(), p.apvts.getRawParameterValue ("ceilHeight")->load());
+                 p.apvts.getRawParameterValue ("floorDamp")->load(),
+                 p.apvts.getRawParameterValue ("ceilGain")->load(), p.apvts.getRawParameterValue ("ceilHeight")->load(),
+                 p.apvts.getRawParameterValue ("ceilDamp")->load());
     for (int i = 0; i < nCh; ++i)
         std::printf ("  source %2d : az %7.1f   el %5.1f   dist %5.2f m   gain %5.1f dB\n", i + 1,
                      p.apvts.getRawParameterValue ("az" + juce::String (i + 1))->load(),

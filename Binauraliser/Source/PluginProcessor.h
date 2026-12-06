@@ -31,6 +31,8 @@ namespace bn
         inline constexpr const char* floorHeight = "floorHeight";
         inline constexpr const char* ceilGain    = "ceilGain";
         inline constexpr const char* ceilHeight  = "ceilHeight";
+        inline constexpr const char* floorDamp   = "floorDamp";
+        inline constexpr const char* ceilDamp    = "ceilDamp";
     }
 
     constexpr float referenceDistance = 3.0f;    // distance où le son direct a un gain de 0 dB
@@ -44,16 +46,25 @@ namespace bn
     {
         float az = 0.0f, el = 0.0f, dist = referenceDistance;
         float floorGain = 0.0f, floorHeight = 1.5f, ceilGain = 0.0f, ceilHeight = 1.5f;
+        float floorDamp = 0.0f, ceilDamp = 0.0f;   // absorption des aigus, 0..100 %
 
         bool differsFrom (const Geometry& o) const noexcept
         {
             auto d = [] (float a, float b) { return std::abs (a - b) > 1.0e-3f; };
             return d (az, o.az) || d (el, o.el) || d (dist, o.dist) || d (floorGain, o.floorGain)
-                || d (floorHeight, o.floorHeight) || d (ceilGain, o.ceilGain) || d (ceilHeight, o.ceilHeight);
+                || d (floorHeight, o.floorHeight) || d (ceilGain, o.ceilGain) || d (ceilHeight, o.ceilHeight)
+                || d (floorDamp, o.floorDamp) || d (ceilDamp, o.ceilDamp);
         }
     };
 
-    struct Path { float az, el, gain, delaySeconds; };
+    struct Path { float az, el, gain, delaySeconds, cutoffHz; };   // cutoffHz = 0 : pas de filtrage
+
+    // Absorption des aigus (0..100 %) -> fréquence de coupure du passe-bas du 1er ordre
+    // appliqué à la réflexion : 0 % = aucun filtrage, puis de 20 kHz à 1 kHz (échelle logarithmique).
+    inline float dampingToCutoff (float percent)
+    {
+        return percent <= 0.0f ? 0.0f : 20000.0f * std::pow (0.05f, juce::jlimit (0.0f, 100.0f, percent) / 100.0f);
+    }
 
     // Trajets d'une source : direct (gain referenceDistance / distance), puis
     // réflexions sur le sol et le plafond par la méthode des sources images.
@@ -71,6 +82,7 @@ namespace bn
     public:
         static constexpr int fdTaps = 16, fdCentre = 7;   // retard fixe de 7 échantillons
         static constexpr int maxPaths = 3;
+        static int lowpassTaps (double sampleRate) { return (int) std::ceil (64.0 * sampleRate / 48000.0); }
 
         void prepare (double sampleRate, int maxChunk);
         void reset();
@@ -89,7 +101,9 @@ namespace bn
         std::vector<float> x;                                                      // ligne à retard doublée
         std::array<std::array<std::array<std::vector<float>, 2>, maxPaths>, 2> h;  // [slot][trajet][oreille]
         std::array<std::array<std::array<int, 2>, maxPaths>, 2> delay {};          // retards entiers
-        std::array<int, 2> len {}, numPaths {};
+        std::array<std::array<int, maxPaths>, 2> len {};                          // longueur des filtres
+        std::array<int, 2> numPaths {};
+        std::vector<float> lp, conv;
         std::vector<float> tmpL, tmpR, yA, yB;
         int  cur = 0, fadePos = 0;
         bool fading = false, hasFilter = false;
@@ -169,6 +183,8 @@ private:
     std::atomic<float>* pFloorHeight = nullptr;
     std::atomic<float>* pCeilGain = nullptr;
     std::atomic<float>* pCeilHeight = nullptr;
+    std::atomic<float>* pFloorDamp = nullptr;
+    std::atomic<float>* pCeilDamp = nullptr;
     std::atomic<float>* pRotation = nullptr;
     std::atomic<float>* pMaster = nullptr;
     juce::SmoothedValue<float> masterGain;

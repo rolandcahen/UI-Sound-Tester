@@ -1,4 +1,5 @@
 #include "../Source/PluginProcessor.h"
+#include <juce_dsp/juce_dsp.h>
 #include <cstdio>
 
 static int fails = 0;
@@ -32,7 +33,7 @@ static int lagOf (const float* a, const float* b, int n, int maxLag)
 // Réponse impulsionnelle binaurale d'une source mono placée en (az, el)
 static void impulse (double sr, float az, float el, juce::AudioBuffer<float>& out,
                      float dist = 3.0f, float floorDb = -60.0f, float floorH = 1.5f, float ceilDb = -60.0f, float ceilH = 1.5f,
-                     int len = 1024)
+                     int len = 1024, float floorDamp = 0.0f)
 {
     BinauraliserProcessor p;
     juce::AudioProcessor::BusesLayout l;
@@ -47,6 +48,8 @@ static void impulse (double sr, float az, float el, juce::AudioBuffer<float>& ou
     setParam (p, "floorHeight", floorH);
     setParam (p, "ceilGain", ceilDb);
     setParam (p, "ceilHeight", ceilH);
+    setParam (p, "floorDamp", floorDamp);
+    setParam (p, "ceilDamp", 0.0f);
     juce::AudioBuffer<float> buf (2, len);
     buf.clear();
     buf.setSample (0, 0, 1.0f);
@@ -144,6 +147,30 @@ int main()
             for (int i = 0; i < n; ++i)
                 diff = juce::jmax (diff, (double) std::abs (both.getSample (e, i) - (d.getSample (e, i) + rf.getSample (e, i) + rc.getSample (e, i))));
         check (diff < 1.0e-4, "sol + plafond = somme des deux reflexions (pas de 2e reflexion)");
+
+        // Absorption des aigus : 100 % (coupure 1 kHz) sur la réflexion du sol
+        juce::AudioBuffer<float> fa, ra (2, n);
+        impulse (48000.0, 0.0f, 0.0f, fa, 3.0f, 0.0f, 1.5f, -60.0f, 1.5f, n, 100.0f);
+        for (int e = 0; e < 2; ++e) { ra.copyFrom (e, 0, fa, e, 0, n); ra.addFrom (e, 0, d, e, 0, n, -1.0f); }
+        auto bandDb = [&] (const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b, double lo, double hi)
+        {
+            juce::dsp::FFT fft (12);
+            std::vector<float> A (8192, 0.0f), B (8192, 0.0f);
+            std::copy (a.getReadPointer (0), a.getReadPointer (0) + n, A.begin());
+            std::copy (b.getReadPointer (0), b.getReadPointer (0) + n, B.begin());
+            fft.performFrequencyOnlyForwardTransform (A.data());
+            fft.performFrequencyOnlyForwardTransform (B.data());
+            double ea = 0, eb = 0;
+            for (int k = 0; k <= 2048; ++k)
+            {
+                const double f = k * 48000.0 / 4096.0;
+                if (f >= lo && f < hi) { ea += (double) A[(size_t) k] * A[(size_t) k]; eb += (double) B[(size_t) k] * B[(size_t) k]; }
+            }
+            return 10.0 * std::log10 (ea / eb);
+        };
+        const double lowDiff = bandDb (ra, rf, 100.0, 400.0), highDiff = bandDb (ra, rf, 6000.0, 16000.0);
+        check (std::abs (lowDiff) < 1.0 && highDiff < -12.0, "absorption des aigus 100 % : graves " + juce::String (lowDiff, 1)
+                                                               + " dB, aigus 6-16 kHz " + juce::String (highDiff, 1) + " dB");
     }
 
     // 3. Disposition par défaut pour 8 canaux discrets (cercle, paire avant, sens horaire)

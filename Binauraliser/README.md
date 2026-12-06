@@ -92,6 +92,7 @@ suit son niveau d'entrée.
 | **Sol : hauteur des oreilles** | 0,2 … 10 m (1,5 m) | Hauteur des oreilles au-dessus du sol |
 | **Plafond : niveau** | −60 (coupé, défaut) … 0 dB | Coefficient de réflexion du plafond |
 | **Plafond : hauteur au-dessus des oreilles** | 0,2 … 10 m (1,5 m) | Distance oreilles → plafond |
+| **Sol / Plafond : absorption des aigus** | 0 … 100 % (30 %) | Passe-bas du 1er ordre sur la réflexion : 0 % = aucun, puis coupure de 20 kHz à 1 kHz (30 % ≈ 8 kHz, 60 % ≈ 3,3 kHz) |
 | **Rotation scène** | −180° … +180° | Fait tourner toutes les sources ensemble |
 | **Master** | −60 … +12 dB | Gain de sortie |
 
@@ -103,6 +104,10 @@ Chaque source donne jusqu'à trois trajets, chacun rendu avec la HRTF de sa prop
 - **réflexion du sol** : source image symétrique par rapport au sol, arrivant d'en dessous,
   avec le retard (r′ − r) / c (c = 343 m/s), le gain 1/r′ et le coefficient du sol ;
 - **réflexion du plafond** : idem par rapport au plafond, arrivant d'au-dessus.
+
+Chaque réflexion peut être filtrée par son **absorption des aigus** (passe-bas du 1er ordre
+intégré au filtre de la réflexion, sans coût supplémentaire notable) ; le son direct n'est
+jamais filtré.
 
 Exemple : source devant à 3 m, oreilles à 1,5 m du sol → réflexion du sol à 4,24 m,
 3,6 ms après le direct, −3 dB (1/r) plus le niveau du sol. Le son direct n'est pas retardé
@@ -162,8 +167,8 @@ Options de `BinauralRender` :
 | `--az a1,a2,…` / `--el e1,e2,…` | Azimuts / élévations en degrés, canal par canal |
 | `--gain g1,g2,…` | Gains par source en dB |
 | `--dist d1,d2,…` | Distances en mètres |
-| `--floor dB,hauteur` / `--floor off` | Réflexion du sol : niveau, hauteur des oreilles |
-| `--ceiling dB,hauteur` / `--ceiling off` | Réflexion du plafond : niveau, hauteur au-dessus des oreilles |
+| `--floor dB,hauteur,absorption` / `--floor off` | Réflexion du sol : niveau, hauteur des oreilles (m), absorption des aigus (%) |
+| `--ceiling dB,hauteur,absorption` / `--ceiling off` | Réflexion du plafond : niveau, hauteur au-dessus des oreilles (m), absorption (%) |
 | `--rotation deg` / `--master dB` | Rotation de la scène / gain de sortie |
 | `--sofa fichier.sofa` | Autre HRTF que le KU100 |
 | `--float` | Sortie en 32 bits flottants (sinon 24 bits, normalisé à −1 dBFS en cas de saturation) |

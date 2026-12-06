@@ -314,8 +314,12 @@ BinauraliserEditor::BinauraliserEditor (BinauraliserProcessor& p)
     setupLabel (headerGain, "Gain");
     setupLabel (floorLabel, T ("R\xc3\xa9" "flexion sol"));
     setupLabel (ceilLabel, T ("R\xc3\xa9" "flexion plafond"));
-    setupLabel (floorHLabel, T ("hauteur des oreilles"));
-    setupLabel (ceilHLabel, T ("au-dessus des oreilles"));
+    tooltipWindow = std::make_unique<juce::TooltipWindow> (this);
+    setupLabel (reflLevelHeader, "Niveau");
+    setupLabel (reflHeightHeader, T ("Hauteur (oreilles \xe2\x86\x94 surface)"));
+    setupLabel (reflDampHeader, T ("Absorption des aigus"));
+    floorLabel.setTooltip (T ("Premi\xc3\xa8re r\xc3\xa9" "flexion sur le sol (source image sous le sol)"));
+    ceilLabel.setTooltip (T ("Premi\xc3\xa8re r\xc3\xa9" "flexion sur le plafond (source image au-dessus du plafond)"));
     setupLabel (hrtfName, {});
     hrtfName.setColour (juce::Label::textColourId, accent);
 
@@ -338,10 +342,10 @@ BinauraliserEditor::BinauraliserEditor (BinauraliserProcessor& p)
     defaultHrtfBtn.onClick = [this] { proc.useBuiltInHrtf(); status.setText (T ("HRTF par d\xc3\xa9" "faut"), juce::dontSendNotification); };
     addAndMakeVisible (defaultHrtfBtn);
 
-    for (auto* s : { &floorGainSlider, &floorHeightSlider, &ceilGainSlider, &ceilHeightSlider })
+    for (auto* s : { &floorGainSlider, &floorHeightSlider, &floorDampSlider, &ceilGainSlider, &ceilHeightSlider, &ceilDampSlider })
     {
         s->setSliderStyle (juce::Slider::LinearHorizontal);
-        s->setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 20);
+        s->setTextBoxStyle (juce::Slider::TextBoxRight, false, s == &floorDampSlider || s == &ceilDampSlider ? 104 : 64, 20);
         addAndMakeVisible (*s);
     }
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -349,6 +353,10 @@ BinauraliserEditor::BinauraliserEditor (BinauraliserProcessor& p)
     floorHeightAtt = std::make_unique<SA> (proc.apvts, ParamID::floorHeight, floorHeightSlider);
     ceilGainAtt    = std::make_unique<SA> (proc.apvts, ParamID::ceilGain,    ceilGainSlider);
     ceilHeightAtt  = std::make_unique<SA> (proc.apvts, ParamID::ceilHeight,  ceilHeightSlider);
+    floorDampAtt   = std::make_unique<SA> (proc.apvts, ParamID::floorDamp,   floorDampSlider);
+    ceilDampAtt    = std::make_unique<SA> (proc.apvts, ParamID::ceilDamp,    ceilDampSlider);
+    floorDampSlider.setDoubleClickReturnValue (true, 30.0);
+    ceilDampSlider.setDoubleClickReturnValue (true, 30.0);
     floorGainSlider.setDoubleClickReturnValue (true, -6.0);
     ceilGainSlider.setDoubleClickReturnValue (true, -60.0);
     floorHeightSlider.setDoubleClickReturnValue (true, 1.5);
@@ -461,19 +469,26 @@ void BinauraliserEditor::resized()
     r.removeFromLeft (12);
 
     // Réflexions, rotation de scène et master sous la liste des sources
-    auto bottom = r.removeFromBottom (124);
-    auto reflLine = [&] (juce::Label& l, juce::Slider& level, juce::Label& hl, juce::Slider& height)
+    auto bottom = r.removeFromBottom (140);
+    {
+        auto head = bottom.removeFromTop (18);
+        head.removeFromLeft (110);
+        const int w = head.getWidth();
+        reflLevelHeader.setBounds (head.removeFromLeft (w * 30 / 100));
+        reflHeightHeader.setBounds (head.removeFromLeft (w * 30 / 100));
+        reflDampHeader.setBounds (head);
+    }
+    auto reflLine = [&] (juce::Label& l, juce::Slider& level, juce::Slider& height, juce::Slider& damp)
     {
         auto line = bottom.removeFromTop (30).reduced (0, 3);
-        l.setBounds (line.removeFromLeft (120));
+        l.setBounds (line.removeFromLeft (110));
         const int w = line.getWidth();
-        level.setBounds (line.removeFromLeft (w * 34 / 100));
-        line.removeFromLeft (10);
-        hl.setBounds (line.removeFromLeft (124));
-        height.setBounds (line);
+        level.setBounds (line.removeFromLeft (w * 30 / 100));
+        height.setBounds (line.removeFromLeft (w * 30 / 100));
+        damp.setBounds (line);
     };
-    reflLine (floorLabel, floorGainSlider, floorHLabel, floorHeightSlider);
-    reflLine (ceilLabel, ceilGainSlider, ceilHLabel, ceilHeightSlider);
+    reflLine (floorLabel, floorGainSlider, floorHeightSlider, floorDampSlider);
+    reflLine (ceilLabel, ceilGainSlider, ceilHeightSlider, ceilDampSlider);
     bottom.removeFromTop (4);
     auto rl = bottom.removeFromTop (30).reduced (0, 3);
     rotLabel.setBounds (rl.removeFromLeft (120));
