@@ -1,0 +1,18 @@
+KU100_THK_4deg.hrir
+
+Sous-ensemble (grille ~4 degres, 4050 directions) des reponses impulsionnelles
+HRIR_FULL2DEG (grille de Gauss-Legendre 2 degres, 16020 directions, 48 kHz,
+128 echantillons) de la tete artificielle Neumann KU 100.
+
+Auteur      : Benjamin Bernschuetz
+Institution : Technische Hochschule Koeln (TH Koeln), Allemagne
+Reference   : B. Bernschuetz, "A Spherical Far Field HRIR/HRTF Compilation of the
+              Neumann KU 100", Proceedings of AIA-DAGA 2013, Merano, p. 592-595.
+Origine     : http://audiogroup.web.th-koeln.de
+Licence     : Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)
+              https://creativecommons.org/licenses/by-sa/3.0/
+
+Modifications : selection d'une direction sur deux en azimut et en elevation,
+conversion des positions en vecteurs unitaires et des echantillons en float32
+(script Tools/make_default_hrtf.py). Ce fichier derive est distribue sous la
+meme licence CC BY-SA 3.0.

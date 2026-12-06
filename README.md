@@ -146,3 +146,11 @@ configuration (stockées dans le navigateur de chaque ordinateur — utilisez "E
 la fiche" / "Charger une fiche" pour transférer un jeu de choix précis d'une machine à
 l'autre, à condition que les mêmes fichiers existent dans le dossier de sons local des
 deux côtés).
+
+---
+
+## Binauraliser (plug-in VST3 / AU)
+
+Le dossier [`Binauraliser/`](Binauraliser/README.md) contient un plug-in de binauralisation
+multicanal temps réel (HRTF Neumann KU100 par défaut, fichiers SOFA), construit sur le même
+modèle que Cross Matrix.

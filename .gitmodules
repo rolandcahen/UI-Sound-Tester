@@ -1,0 +1,6 @@
+[submodule "Binauraliser/JUCE"]
+	path = Binauraliser/JUCE
+	url = https://github.com/juce-framework/JUCE.git
+[submodule "Binauraliser/libmysofa"]
+	path = Binauraliser/libmysofa
+	url = https://github.com/hoene/libmysofa.git

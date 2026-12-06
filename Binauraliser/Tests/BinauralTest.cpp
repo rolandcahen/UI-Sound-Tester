@@ -1,0 +1,188 @@
+#include "../Source/PluginProcessor.h"
+#include <cstdio>
+
+static int fails = 0;
+static void check (bool ok, const juce::String& what)
+{
+    std::printf ("%s  %s\n", ok ? "OK  " : "FAIL", what.toRawUTF8());
+    if (! ok) ++fails;
+}
+
+static void setParam (BinauraliserProcessor& p, const juce::String& id, float v)
+{
+    auto* prm = p.apvts.getParameter (id);
+    prm->setValueNotifyingHost (prm->convertTo0to1 (v));
+}
+
+static double energy (const float* x, int n) { double e = 0; for (int i = 0; i < n; ++i) e += (double) x[i] * x[i]; return e; }
+
+// Retard (en échantillons) de b par rapport à a, par intercorrélation
+static int lagOf (const float* a, const float* b, int n, int maxLag)
+{
+    int best = 0; double bestV = -1e30;
+    for (int l = -maxLag; l <= maxLag; ++l)
+    {
+        double s = 0;
+        for (int i = 0; i < n; ++i) { const int j = i + l; if (j >= 0 && j < n) s += (double) a[i] * b[j]; }
+        if (s > bestV) { bestV = s; best = l; }
+    }
+    return best;
+}
+
+// Réponse impulsionnelle binaurale d'une source mono placée en (az, el)
+static void impulse (double sr, float az, float el, juce::AudioBuffer<float>& out)
+{
+    BinauraliserProcessor p;
+    juce::AudioProcessor::BusesLayout l;
+    l.inputBuses.add (juce::AudioChannelSet::mono());
+    l.outputBuses.add (juce::AudioChannelSet::stereo());
+    p.setBusesLayout (l);
+    p.prepareToPlay (sr, 512);
+    setParam (p, "az1", az);
+    setParam (p, "el1", el);
+    juce::AudioBuffer<float> buf (2, 1024);
+    buf.clear();
+    buf.setSample (0, 0, 1.0f);
+    juce::MidiBuffer midi;
+    p.processBlock (buf, midi);
+    out.makeCopyOf (buf);
+}
+
+int main()
+{
+    juce::ScopedJuceInitialiser_GUI init;
+
+    // 1. HRTF embarquée
+    auto src = bn::HrtfSource::builtInKU100();
+    check (src != nullptr && src->numDirs == 4050 && src->length == 128 && src->sampleRate == 48000.0,
+           "HRTF KU100 embarquee : " + juce::String (src ? src->numDirs : 0) + " directions");
+
+    const auto t0 = juce::Time::getMillisecondCounterHiRes();
+    auto set48 = bn::prepareHrtf (*src, 48000.0);
+    const auto t1 = juce::Time::getMillisecondCounterHiRes();
+    auto set96 = bn::prepareHrtf (*src, 96000.0);
+    const auto t2 = juce::Time::getMillisecondCounterHiRes();
+    std::printf ("      preparation 48 kHz : %.0f ms, 96 kHz : %.0f ms ; ITD max %.1f / %.1f echantillons\n",
+                 t1 - t0, t2 - t1, set48->maxDelay, set96->maxDelay);
+    check (set48->length == 128 && set96->length == 256, "longueur des filtres 128 @48k / 256 @96k");
+    check (set48->maxDelay > 25.0f && set48->maxDelay < 40.0f, "ITD maximal plausible (~0,6-0,8 ms)");
+
+    // 2. Latéralisation à 48 et 96 kHz, 44,1 kHz
+    for (double sr : { 44100.0, 48000.0, 96000.0 })
+    {
+        const juce::String tag = " @" + juce::String (sr / 1000.0, 1) + "k";
+        juce::AudioBuffer<float> b;
+
+        impulse (sr, 90.0f, 0.0f, b);
+        const double eL = energy (b.getReadPointer (0), 1024), eR = energy (b.getReadPointer (1), 1024);
+        const int lag = lagOf (b.getReadPointer (0), b.getReadPointer (1), 1024, (int) (sr * 0.0015));
+        const double itdMs = 1000.0 * lag / sr;
+        check (10.0 * std::log10 (eL / eR) > 6.0, "source a +90 (gauche) : oreille gauche plus forte de "
+                                                   + juce::String (10.0 * std::log10 (eL / eR), 1) + " dB" + tag);
+        check (itdMs > 0.5 && itdMs < 0.9, "source a +90 : oreille droite en retard de " + juce::String (itdMs, 3) + " ms" + tag);
+
+        impulse (sr, -90.0f, 0.0f, b);
+        const double eL2 = energy (b.getReadPointer (0), 1024), eR2 = energy (b.getReadPointer (1), 1024);
+        check (10.0 * std::log10 (eR2 / eL2) > 6.0, "source a -90 (droite) : oreille droite plus forte" + tag);
+
+        impulse (sr, 0.0f, 0.0f, b);
+        const double eL3 = energy (b.getReadPointer (0), 1024), eR3 = energy (b.getReadPointer (1), 1024);
+        check (std::abs (10.0 * std::log10 (eL3 / eR3)) < 1.5, "source frontale : equilibre L/R ("
+                                                                + juce::String (10.0 * std::log10 (eL3 / eR3), 2) + " dB)" + tag);
+        check (std::abs (10.0 * std::log10 (0.5 * (eL3 + eR3))) < 1.0, "source frontale : gain ~0 dB" + tag);
+    }
+
+    // 3. Disposition par défaut pour 8 canaux discrets (cercle, paire avant, sens horaire)
+    {
+        BinauraliserProcessor p;
+        juce::AudioProcessor::BusesLayout l;
+        l.inputBuses.add (juce::AudioChannelSet::discreteChannels (8));
+        l.outputBuses.add (juce::AudioChannelSet::stereo());
+        check (p.setBusesLayout (l), "layout 8 entrees -> stereo accepte");
+        p.prepareToPlay (48000, 512);
+        const float expect[8] = { 22.5f, -22.5f, -67.5f, -112.5f, -157.5f, 157.5f, 112.5f, 67.5f };
+        bool ok = p.getNumSources() == 8;
+        juce::String got;
+        for (int i = 0; i < 8; ++i)
+        {
+            const float a = p.apvts.getRawParameterValue ("az" + juce::String (i + 1))->load();
+            got << juce::String (a, 1) << " ";
+            ok = ok && std::abs (a - expect[i]) < 0.06f;
+        }
+        check (ok, "8 sources autour de l'auditeur : " + got);
+
+        // Sortie de même largeur que l'entrée (hôtes qui l'imposent)
+        juce::AudioProcessor::BusesLayout l2;
+        l2.inputBuses.add (juce::AudioChannelSet::discreteChannels (8));
+        l2.outputBuses.add (juce::AudioChannelSet::discreteChannels (8));
+        check (p.checkBusesLayoutSupported (l2), "layout 8 -> 8 accepte (binaural sur 1-2)");
+
+        // 5.1 : angles standard
+        BinauraliserProcessor q;
+        juce::AudioProcessor::BusesLayout l3;
+        l3.inputBuses.add (juce::AudioChannelSet::create5point1());
+        l3.outputBuses.add (juce::AudioChannelSet::stereo());
+        q.setBusesLayout (l3);
+        q.prepareToPlay (48000, 512);
+        q.applyLayout (bn::Layout::busFormat, 6);
+        juce::String g51;
+        for (int i = 0; i < 6; ++i) g51 << q.channelName (i) << "=" << juce::String (q.apvts.getRawParameterValue ("az" + juce::String (i + 1))->load(), 0) << " ";
+        const auto c = juce::AudioChannelSet::create5point1();
+        const int ls = c.getChannelIndexForType (juce::AudioChannelSet::leftSurround);
+        check (std::abs (q.apvts.getRawParameterValue ("az" + juce::String (ls + 1))->load() - 110.0f) < 0.1f, "5.1 au format de la piste : " + g51);
+
+        // 4. Rendu 8 canaux de bruit : pas de NaN, niveau raisonnable, mouvement sans clic
+        juce::Random rnd (1);
+        juce::AudioBuffer<float> buf (8, 300);   // bloc de taille irrégulière
+        juce::MidiBuffer midi;
+        float prevL = 0.0f, maxJump = 0.0f, peak = 0.0f;
+        bool finite = true;
+        for (int blk = 0; blk < 400; ++blk)
+        {
+            for (int ch = 0; ch < 8; ++ch)
+                for (int s = 0; s < 300; ++s)
+                    buf.setSample (ch, s, ch == 0 ? 0.25f * std::sin (0.02f * (float) (blk * 300 + s)) : 0.0f);
+            // la source 1 tourne autour de la tête pendant le rendu
+            setParam (p, "az1", -180.0f + 360.0f * (float) blk / 400.0f);
+            p.processBlock (buf, midi);
+            for (int s = 0; s < 300; ++s)
+            {
+                const float v = buf.getSample (0, s);
+                finite = finite && std::isfinite (v);
+                maxJump = juce::jmax (maxJump, std::abs (v - prevL));
+                peak = juce::jmax (peak, std::abs (v));
+                prevL = v;
+            }
+        }
+        check (finite, "rendu fini (pas de NaN)");
+        check (maxJump < 0.05f, "source en mouvement sans discontinuite (saut max " + juce::String (maxJump, 4) + ", crete " + juce::String (peak, 3) + ")");
+
+        // 5. Sauvegarde / restauration
+        setParam (p, "az3", 45.0f);
+        setParam (p, "el3", 30.0f);
+        juce::MemoryBlock mb;
+        p.getStateInformation (mb);
+        BinauraliserProcessor r;
+        r.setBusesLayout (l);
+        r.setStateInformation (mb.getData(), (int) mb.getSize());
+        r.prepareToPlay (48000, 512);   // ne doit pas écraser les positions restaurées
+        check (std::abs (r.apvts.getRawParameterValue ("az3")->load() - 45.0f) < 0.06f
+               && std::abs (r.apvts.getRawParameterValue ("el3")->load() - 30.0f) < 0.06f,
+               "etat sauve/restaure (positions conservees)");
+
+        if (auto* ed = r.createEditor())
+        {
+            ed->setSize (1000, 700);
+            r.setStateInformation (mb.getData(), (int) mb.getSize());
+            auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+            juce::File f (juce::File::getCurrentWorkingDirectory().getChildFile ("editor.png"));
+            f.deleteFile();
+            juce::FileOutputStream os (f);
+            juce::PNGImageFormat().writeImageToStream (img, os);
+            delete ed;
+        }
+    }
+
+    std::printf (fails ? "\n%d ECHEC(S)\n" : "\nTOUS LES TESTS PASSENT\n", fails);
+    return fails;
+}
