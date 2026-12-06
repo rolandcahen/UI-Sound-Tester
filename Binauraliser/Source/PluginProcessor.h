@@ -24,43 +24,78 @@ namespace bn
         inline juce::String az (int i)   { return "az"   + juce::String (i + 1); }
         inline juce::String el (int i)   { return "el"   + juce::String (i + 1); }
         inline juce::String gain (int i) { return "gain" + juce::String (i + 1); }
-        inline constexpr const char* rotation = "rotation";
-        inline constexpr const char* master   = "master";
+        inline juce::String dist (int i) { return "dist" + juce::String (i + 1); }
+        inline constexpr const char* rotation    = "rotation";
+        inline constexpr const char* master      = "master";
+        inline constexpr const char* floorGain   = "floorGain";
+        inline constexpr const char* floorHeight = "floorHeight";
+        inline constexpr const char* ceilGain    = "ceilGain";
+        inline constexpr const char* ceilHeight  = "ceilHeight";
     }
 
+    constexpr float referenceDistance = 3.0f;    // distance où le son direct a un gain de 0 dB
+    constexpr float speedOfSound      = 343.0f;  // m/s
+    constexpr float maxReflectionDelay = 0.25f;  // s
+
+    // Position d'une source (direction + distance) et premières réflexions
+    // (sol, plafond ; pas de murs). Gains linéaires (0 = réflexion coupée),
+    // hauteurs en mètres : oreilles au-dessus du sol, plafond au-dessus des oreilles.
+    struct Geometry
+    {
+        float az = 0.0f, el = 0.0f, dist = referenceDistance;
+        float floorGain = 0.0f, floorHeight = 1.5f, ceilGain = 0.0f, ceilHeight = 1.5f;
+
+        bool differsFrom (const Geometry& o) const noexcept
+        {
+            auto d = [] (float a, float b) { return std::abs (a - b) > 1.0e-3f; };
+            return d (az, o.az) || d (el, o.el) || d (dist, o.dist) || d (floorGain, o.floorGain)
+                || d (floorHeight, o.floorHeight) || d (ceilGain, o.ceilGain) || d (ceilHeight, o.ceilHeight);
+        }
+    };
+
+    struct Path { float az, el, gain, delaySeconds; };
+
+    // Trajets d'une source : direct (gain referenceDistance / distance), puis
+    // réflexions sur le sol et le plafond par la méthode des sources images.
+    int computePaths (const Geometry&, Path* paths /* 3 */);
+
     //==========================================================================
-    // Rendu d'une source omnidirectionnelle : pour chaque oreille, retard entier
-    // (lu directement dans la ligne à retard) + filtre HRIR à phase minimale dans
-    // lequel est intégrée la partie fractionnaire du retard (sinus cardinal
-    // fenêtré à 16 points). Les changements de direction sont fondus enchaînés
-    // (5 ms) entre l'ancien et le nouveau couple retard/filtre.
+    // Rendu d'une source omnidirectionnelle. Pour chaque trajet (direct, sol,
+    // plafond) et chaque oreille : retard entier lu directement dans la ligne à
+    // retard + filtre HRIR à phase minimale dans lequel sont intégrés le gain du
+    // trajet et la partie fractionnaire du retard (sinus cardinal fenêtré à
+    // 16 points). Tout changement de position ou de réflexion est fondu enchaîné
+    // (5 ms) entre l'ancien et le nouvel ensemble de filtres.
     class SourceRenderer
     {
     public:
         static constexpr int fdTaps = 16, fdCentre = 7;   // retard fixe de 7 échantillons
+        static constexpr int maxPaths = 3;
 
         void prepare (double sampleRate, int maxChunk);
         void reset();
         // in : n échantillons (n <= maxChunk). Ajoute le résultat dans outL/outR.
-        void process (const HrtfSet&, const float* in, int n, float az, float el, float gainTarget,
+        void process (const HrtfSet&, const float* in, int n, const Geometry&, float gainTarget,
                       float* outL, float* outR);
 
-        float currentAz = 0.0f, currentEl = 0.0f;
+        Geometry current;
 
     private:
-        void computeFilter (const HrtfSet&, float az, float el, int slot);
-        void convolve (int slot, int ear, int w0, int m, float* y) const;
+        void computeFilters (const HrtfSet&, const Geometry&, int slot);
+        void convolve (int slot, int path, int ear, int w0, int m, float* y) const;
 
+        double sr = 48000.0;
         int maxLen = 0, chunk = 0, size = 0, mask = 0, write = 0, fadeLen = 1;
-        std::vector<float> x;                                  // ligne à retard doublée (2 * size)
-        std::array<std::array<std::vector<float>, 2>, 2> h;    // [slot][oreille]
-        std::array<std::array<int, 2>, 2> delay {};            // retards entiers [slot][oreille]
-        std::array<int, 2> len {};                             // longueur des filtres par slot
+        std::vector<float> x;                                                      // ligne à retard doublée
+        std::array<std::array<std::array<std::vector<float>, 2>, maxPaths>, 2> h;  // [slot][trajet][oreille]
+        std::array<std::array<std::array<int, 2>, maxPaths>, 2> delay {};          // retards entiers
+        std::array<int, 2> len {}, numPaths {};
         std::vector<float> tmpL, tmpR, yA, yB;
         int  cur = 0, fadePos = 0;
         bool fading = false, hasFilter = false;
         int  lastSetId = 0;
-        float targetAz = 0.0f, targetEl = 0.0f, gainCur = 0.0f;
+        Geometry target;
+        float gainCur = 0.0f;
     };
 }
 
@@ -86,7 +121,7 @@ public:
     bool acceptsMidi() const override  { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.01; }
+    double getTailLengthSeconds() const override { return 0.3; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -129,7 +164,11 @@ private:
     void ensureDefaultLayout();
 
     std::array<bn::SourceRenderer, bn::maxSources> renderers;
-    std::array<std::atomic<float>*, bn::maxSources> pAz {}, pEl {}, pGain {};
+    std::array<std::atomic<float>*, bn::maxSources> pAz {}, pEl {}, pGain {}, pDist {};
+    std::atomic<float>* pFloorGain = nullptr;
+    std::atomic<float>* pFloorHeight = nullptr;
+    std::atomic<float>* pCeilGain = nullptr;
+    std::atomic<float>* pCeilHeight = nullptr;
     std::atomic<float>* pRotation = nullptr;
     std::atomic<float>* pMaster = nullptr;
     juce::SmoothedValue<float> masterGain;

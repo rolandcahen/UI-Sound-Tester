@@ -22,14 +22,43 @@ static float wrapAngle (float a)
 //==============================================================================
 // SourceRenderer
 //==============================================================================
+int bn::computePaths (const Geometry& g, Path* paths)
+{
+    const float d = juce::jmax (0.1f, g.dist);
+    float v[3];
+    directionToVector (g.az, g.el, v);
+    const float x = v[0] * d, y = v[1] * d, z = v[2] * d;
+
+    int n = 0;
+    paths[n++] = { g.az, g.el, referenceDistance / d, 0.0f };
+
+    // Source image : même position horizontale, hauteur symétrisée par rapport à la surface
+    auto image = [&] (float zImg, float coef)
+    {
+        const float r = std::sqrt (x * x + y * y + zImg * zImg);
+        const float delay = juce::jmin (maxReflectionDelay, (r - d) / speedOfSound);
+        const float el = juce::radiansToDegrees (std::asin (juce::jlimit (-1.0f, 1.0f, zImg / juce::jmax (1.0e-6f, r))));
+        paths[n++] = { g.az, el, coef * referenceDistance / r, delay };
+    };
+
+    if (g.floorGain > 0.0f && z > -g.floorHeight)   // source au-dessus du sol
+        image (-2.0f * g.floorHeight - z, g.floorGain);
+    if (g.ceilGain > 0.0f && z < g.ceilHeight)      // source sous le plafond
+        image (2.0f * g.ceilHeight - z, g.ceilGain);
+    return n;
+}
+
+//==============================================================================
 void SourceRenderer::prepare (double sampleRate, int maxChunk)
 {
+    sr     = sampleRate;
     maxLen = maxTapsFor (sampleRate) + fdTaps - 1;
     chunk  = maxChunk;
-    size   = juce::nextPowerOfTwo (maxDelayFor (sampleRate) + maxLen + maxChunk + 8);
+    size   = juce::nextPowerOfTwo (maxDelayFor (sampleRate) + (int) std::ceil (maxReflectionDelay * sampleRate)
+                                   + maxLen + maxChunk + 8);
     mask   = size - 1;
     x.assign ((size_t) (2 * size), 0.0f);
-    for (auto& slot : h) for (auto& v : slot) v.assign ((size_t) maxLen, 0.0f);
+    for (auto& slot : h) for (auto& path : slot) for (auto& v : path) v.assign ((size_t) maxLen, 0.0f);
     tmpL.assign ((size_t) maxTapsFor (sampleRate), 0.0f);
     tmpR.assign ((size_t) maxTapsFor (sampleRate), 0.0f);
     yA.assign ((size_t) chunk, 0.0f);
@@ -47,55 +76,63 @@ void SourceRenderer::reset()
     gainCur = -1.0f;   // pas de rampe au premier bloc
 }
 
-void SourceRenderer::computeFilter (const HrtfSet& set, float az, float el, int slot)
+void SourceRenderer::computeFilters (const HrtfSet& set, const Geometry& g, int slot)
 {
     const int L = juce::jmin (set.length, (int) tmpL.size());
-    float d[2];
-    set.interpolate (az, el, tmpL.data(), tmpR.data(), d[0], d[1]);
     len[(size_t) slot] = L + fdTaps - 1;
 
-    for (int e = 0; e < 2; ++e)
+    Path paths[maxPaths];
+    const int np = computePaths (g, paths);
+    numPaths[(size_t) slot] = np;
+    const float maxD = (float) (size - maxLen - chunk - 4);
+
+    for (int p = 0; p < np; ++p)
     {
-        const float dl = juce::jlimit (0.0f, (float) (size - maxLen - chunk - 4), d[e]);
-        const int di = (int) std::floor (dl);
-        const float frac = dl - (float) di;
-        delay[(size_t) slot][(size_t) e] = di;
+        float d[2];
+        set.interpolate (paths[p].az, paths[p].el, tmpL.data(), tmpR.data(), d[0], d[1]);
 
-        // Retard fractionnaire : sinus cardinal fenêtré (Blackman), gain DC unitaire
-        float fd[fdTaps], sum = 0.0f;
-        for (int j = 0; j < fdTaps; ++j)
+        for (int e = 0; e < 2; ++e)
         {
-            const float t = (float) j - (float) fdCentre - frac;
-            const float a = juce::MathConstants<float>::pi * t;
-            const float sinc = std::abs (t) < 1.0e-6f ? 1.0f : std::sin (a) / a;
-            const float u = juce::jlimit (-1.0f, 1.0f, t / (float) (fdTaps / 2));
-            const float w = 0.42f + 0.5f * std::cos (juce::MathConstants<float>::pi * u)
-                                  + 0.08f * std::cos (2.0f * juce::MathConstants<float>::pi * u);
-            fd[j] = sinc * w;
-            sum += fd[j];
-        }
-        for (auto& v : fd) v /= sum;
+            const float dl = juce::jlimit (0.0f, maxD, d[e] + paths[p].delaySeconds * (float) sr);
+            const int di = (int) std::floor (dl);
+            const float frac = dl - (float) di;
+            delay[(size_t) slot][(size_t) p][(size_t) e] = di;
 
-        const float* src = e == 0 ? tmpL.data() : tmpR.data();
-        float* dst = h[(size_t) slot][(size_t) e].data();
-        std::fill (dst, dst + maxLen, 0.0f);
-        for (int k = 0; k < L; ++k)
-            juce::FloatVectorOperations::addWithMultiply (dst + k, fd, src[k], fdTaps);
+            // Retard fractionnaire : sinus cardinal fenêtré (Blackman), gain DC = gain du trajet
+            float fd[fdTaps], sum = 0.0f;
+            for (int j = 0; j < fdTaps; ++j)
+            {
+                const float t = (float) j - (float) fdCentre - frac;
+                const float a = juce::MathConstants<float>::pi * t;
+                const float sinc = std::abs (t) < 1.0e-6f ? 1.0f : std::sin (a) / a;
+                const float u = juce::jlimit (-1.0f, 1.0f, t / (float) (fdTaps / 2));
+                const float w = 0.42f + 0.5f * std::cos (juce::MathConstants<float>::pi * u)
+                                      + 0.08f * std::cos (2.0f * juce::MathConstants<float>::pi * u);
+                fd[j] = sinc * w;
+                sum += fd[j];
+            }
+            for (auto& v : fd) v *= paths[p].gain / sum;
+
+            const float* src = e == 0 ? tmpL.data() : tmpR.data();
+            float* dst = h[(size_t) slot][(size_t) p][(size_t) e].data();
+            std::fill (dst, dst + maxLen, 0.0f);
+            for (int k = 0; k < L; ++k)
+                juce::FloatVectorOperations::addWithMultiply (dst + k, fd, src[k], fdTaps);
+        }
     }
 }
 
-void SourceRenderer::convolve (int slot, int ear, int w0, int m, float* y) const
+void SourceRenderer::convolve (int slot, int path, int ear, int w0, int m, float* y) const
 {
-    // y[i] = somme_k h[k] * x[w0 + i - D - k]  (lecture contiguë grâce à la ligne doublée)
-    const float* hk = h[(size_t) slot][(size_t) ear].data();
+    // y[i] += somme_k h[k] * x[w0 + i - D - k]  (lecture contiguë grâce à la ligne doublée)
+    const float* hk = h[(size_t) slot][(size_t) path][(size_t) ear].data();
     const int L = len[(size_t) slot];
-    const int D = delay[(size_t) slot][(size_t) ear];
-    juce::FloatVectorOperations::clear (y, m);
+    const int D = delay[(size_t) slot][(size_t) path][(size_t) ear];
     for (int k = 0; k < L; ++k)
         juce::FloatVectorOperations::addWithMultiply (y, x.data() + ((w0 - D - k) & mask), hk[k], m);
 }
 
-void SourceRenderer::process (const HrtfSet& set, const float* in, int n, float az, float el, float gainTarget,
+void SourceRenderer::process (const HrtfSet& set, const float* in, int n, const Geometry& g, float gainTarget,
                               float* outL, float* outR)
 {
     if (set.id != lastSetId)
@@ -116,18 +153,16 @@ void SourceRenderer::process (const HrtfSet& set, const float* in, int n, float 
         {
             if (! hasFilter)
             {
-                computeFilter (set, az, el, cur);
+                computeFilters (set, g, cur);
                 hasFilter = true;
-                currentAz = az;
-                currentEl = el;
+                current = g;
             }
-            else if (std::abs (az - currentAz) > 1.0e-3f || std::abs (el - currentEl) > 1.0e-3f)
+            else if (g.differsFrom (current))
             {
-                computeFilter (set, az, el, 1 - cur);
+                computeFilters (set, g, 1 - cur);
                 fading = true;
                 fadePos = 0;
-                targetAz = az;
-                targetEl = el;
+                target = g;
             }
         }
 
@@ -146,14 +181,19 @@ void SourceRenderer::process (const HrtfSet& set, const float* in, int n, float 
             x[(size_t) (k + size)] = v;
         }
 
-        // 2. Convolution par oreille, avec fondu si le filtre change
+        // 2. Convolution par oreille (somme des trajets), avec fondu si les filtres changent
         for (int e = 0; e < 2; ++e)
         {
             float* out = (e == 0 ? outL : outR) + pos;
-            convolve (cur, e, w0, m, yA.data());
+            juce::FloatVectorOperations::clear (yA.data(), m);
+            for (int p = 0; p < numPaths[(size_t) cur]; ++p)
+                convolve (cur, p, e, w0, m, yA.data());
+
             if (fading)
             {
-                convolve (nxt, e, w0, m, yB.data());
+                juce::FloatVectorOperations::clear (yB.data(), m);
+                for (int p = 0; p < numPaths[(size_t) nxt]; ++p)
+                    convolve (nxt, p, e, w0, m, yB.data());
                 for (int i = 0; i < m; ++i)
                 {
                     const float w = (float) (fadePos + i + 1) / (float) fadeLen;
@@ -175,8 +215,7 @@ void SourceRenderer::process (const HrtfSet& set, const float* in, int n, float 
             {
                 fading = false;
                 cur = nxt;
-                currentAz = targetAz;
-                currentEl = targetEl;
+                current = target;
             }
         }
         pos += m;
@@ -197,7 +236,12 @@ BinauraliserProcessor::BinauraliserProcessor()
         pAz[(size_t) i]   = apvts.getRawParameterValue (ParamID::az (i));
         pEl[(size_t) i]   = apvts.getRawParameterValue (ParamID::el (i));
         pGain[(size_t) i] = apvts.getRawParameterValue (ParamID::gain (i));
+        pDist[(size_t) i] = apvts.getRawParameterValue (ParamID::dist (i));
     }
+    pFloorGain   = apvts.getRawParameterValue (ParamID::floorGain);
+    pFloorHeight = apvts.getRawParameterValue (ParamID::floorHeight);
+    pCeilGain    = apvts.getRawParameterValue (ParamID::ceilGain);
+    pCeilHeight  = apvts.getRawParameterValue (ParamID::ceilHeight);
     pRotation = apvts.getRawParameterValue (ParamID::rotation);
     pMaster   = apvts.getRawParameterValue (ParamID::master);
 
@@ -219,6 +263,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BinauraliserProcessor::creat
 
     auto deg = [] (float v, int) { return String (v, 1) + juce::String::fromUTF8 ("\xc2\xb0"); };
     auto db  = [] (float v, int) { return v <= -60.0f ? String ("-inf") : String (v, 1) + " dB"; };
+    auto metres = [] (float v, int) { return String (v, 2) + " m"; };
 
     // Positions initiales : cercle paire avant pour 16 canaux (remplacées par la disposition par défaut)
     float az[maxSources], el[maxSources];
@@ -238,12 +283,31 @@ juce::AudioProcessorValueTreeState::ParameterLayout BinauraliserProcessor::creat
         group->addChild (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gain (i), 1 }, "Gain " + n,
                                                                 NormalisableRange<float> (-60.0f, 12.0f, 0.1f), 0.0f,
                                                                 AudioParameterFloatAttributes().withStringFromValueFunction (db)));
+        group->addChild (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::dist (i), 1 }, "Distance " + n,
+                                                                NormalisableRange<float> (0.5f, 30.0f, 0.01f, 0.4f), referenceDistance,
+                                                                AudioParameterFloatAttributes().withStringFromValueFunction (metres)));
         layout.add (std::move (group));
     }
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::rotation, 1 }, juce::String::fromUTF8 ("Rotation sc\xc3\xa8ne"),
                                                        NormalisableRange<float> (-180.0f, 180.0f, 0.1f), 0.0f,
                                                        AudioParameterFloatAttributes().withStringFromValueFunction (deg)));
+    // Premières réflexions (sol, plafond). Niveau = coefficient de réflexion de la surface.
+    auto refl = std::make_unique<AudioProcessorParameterGroup> ("reflections", juce::String::fromUTF8 ("R\xc3\xa9" "flexions"), " | ");
+    refl->addChild (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::floorGain, 1 }, juce::String::fromUTF8 ("Sol : niveau"),
+                                                           NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -6.0f,
+                                                           AudioParameterFloatAttributes().withStringFromValueFunction (db)));
+    refl->addChild (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::floorHeight, 1 }, juce::String::fromUTF8 ("Sol : hauteur des oreilles"),
+                                                           NormalisableRange<float> (0.2f, 10.0f, 0.01f, 0.5f), 1.5f,
+                                                           AudioParameterFloatAttributes().withStringFromValueFunction (metres)));
+    refl->addChild (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::ceilGain, 1 }, juce::String::fromUTF8 ("Plafond : niveau"),
+                                                           NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -60.0f,
+                                                           AudioParameterFloatAttributes().withStringFromValueFunction (db)));
+    refl->addChild (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::ceilHeight, 1 }, juce::String::fromUTF8 ("Plafond : hauteur au-dessus des oreilles"),
+                                                           NormalisableRange<float> (0.2f, 10.0f, 0.01f, 0.5f), 1.5f,
+                                                           AudioParameterFloatAttributes().withStringFromValueFunction (metres)));
+    layout.add (std::move (refl));
+
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::master, 1 }, "Master",
                                                        NormalisableRange<float> (-60.0f, 12.0f, 0.1f), 0.0f,
                                                        AudioParameterFloatAttributes().withStringFromValueFunction (db)));
@@ -354,6 +418,12 @@ void BinauraliserProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     }
 
     const float rot = pRotation->load();
+    auto dbToCoef = [] (float db) { return db <= -60.0f ? 0.0f : juce::Decibels::decibelsToGain (db); };
+    Geometry room;
+    room.floorGain   = dbToCoef (pFloorGain->load());
+    room.floorHeight = pFloorHeight->load();
+    room.ceilGain    = dbToCoef (pCeilGain->load());
+    room.ceilHeight  = pCeilHeight->load();
     masterGain.setTargetValue (juce::Decibels::decibelsToGain (pMaster->load(), -60.0f));
 
     float* accL = work.getWritePointer (maxSources);
@@ -373,9 +443,11 @@ void BinauraliserProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
         {
             const float gDb = pGain[(size_t) i]->load();
             const float g = gDb <= -60.0f ? 0.0f : juce::Decibels::decibelsToGain (gDb);
-            renderers[(size_t) i].process (*set, work.getReadPointer (i), m,
-                                           wrapAngle (pAz[(size_t) i]->load() + rot), pEl[(size_t) i]->load(), g,
-                                           accL, accR);
+            Geometry geo = room;
+            geo.az   = wrapAngle (pAz[(size_t) i]->load() + rot);
+            geo.el   = pEl[(size_t) i]->load();
+            geo.dist = pDist[(size_t) i]->load();
+            renderers[(size_t) i].process (*set, work.getReadPointer (i), m, geo, g, accL, accR);
         }
 
         for (int i = 0; i < m; ++i)

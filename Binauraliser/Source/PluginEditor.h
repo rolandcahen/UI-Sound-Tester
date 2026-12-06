@@ -16,6 +16,7 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
     std::array<float, bn::maxSources> levels {};
     int selected = -1;
@@ -48,8 +49,8 @@ private:
     BinauraliserProcessor& proc;
     int index;
     juce::Label name;
-    juce::Slider az, el, gain;
-    std::unique_ptr<Att> azAtt, elAtt, gainAtt;
+    juce::Slider az, el, dist, gain;
+    std::unique_ptr<Att> azAtt, elAtt, distAtt, gainAtt;
 };
 
 //==============================================================================
@@ -72,7 +73,10 @@ private:
     SpaceView space;
     juce::OwnedArray<SourceRow> rows;
 
-    juce::Label layoutLabel, hrtfLabel, hrtfName, rotLabel, masterLabel, headerAz, headerEl, headerGain;
+    juce::Label layoutLabel, hrtfLabel, hrtfName, rotLabel, masterLabel, headerAz, headerEl, headerDist, headerGain;
+    juce::Label floorLabel, ceilLabel, floorHLabel, ceilHLabel;
+    juce::Slider floorGainSlider, floorHeightSlider, ceilGainSlider, ceilHeightSlider;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> floorGainAtt, floorHeightAtt, ceilGainAtt, ceilHeightAtt;
     juce::ComboBox layoutBox;
     juce::TextButton applyLayoutBtn, loadSofaBtn, defaultHrtfBtn;
     juce::Slider rotSlider, masterSlider;

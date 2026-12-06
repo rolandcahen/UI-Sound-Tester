@@ -11,8 +11,10 @@ Même structure que [Cross Matrix](https://github.com/rolandcahen/CrossMatrix) (
   quadri, octophonie, format discret…), sortie stéréo binaurale.
 - **Disposition par défaut** : les sources sont réparties automatiquement autour de
   l'auditeur dès que le nombre de canaux est connu (ou change).
-- **Sources omnidirectionnelles**, **sans effet de distance** : seule la direction
-  (azimut, élévation) compte.
+- **Sources omnidirectionnelles** placées en azimut, élévation et **distance**.
+- **Premières réflexions sur le sol et le plafond** (sources images), de niveau et de hauteur
+  réglables indépendamment. Pas de murs, donc pas de réflexions d'ordre supérieur : un peu
+  d'espace et d'extériorisation sans effet de salle.
 - **HRTF par défaut : Neumann KU100** (TH Köln, fichier SOFA HRIR_FULL2DEG), embarquée.
   N'importe quel fichier **SOFA** (SimpleFreeFieldHRIR) peut la remplacer.
 - Positions, gains, rotation de scène et master **automatisables** ; déplacements fluides
@@ -72,6 +74,7 @@ sont conservées : la disposition par défaut ne s'applique qu'à un nouveau nom
 | Glisser une source | Change l'azimut (l'élévation est conservée) |
 | Alt / Cmd + glisser | Change l'azimut et l'élévation |
 | Double-clic sur une source | Remet la source sur l'horizon (0°) |
+| Molette sur une source | Change sa distance |
 
 Le centre de la vue est le zénith (+90°), le cercle vert l'horizon (0°), le bord extérieur
 le nadir (−90°). L'avant est en haut, la gauche à gauche. Le halo autour de chaque source
@@ -83,11 +86,31 @@ suit son niveau d'entrée.
 |---|---|---|
 | **Azimut n** (1–16) | −180° … +180° | 0° = devant, +90° = gauche, −90° = droite (convention SOFA) |
 | **Élévation n** | −90° … +90° | +90° = au-dessus |
+| **Distance n** | 0,5 … 30 m (3 m par défaut) | Distance source / auditeur (centre de la tête) |
 | **Gain n** | −60 (muet) … +12 dB | Gain de la source |
+| **Sol : niveau** | −60 (coupé) … 0 dB (−6 dB par défaut) | Coefficient de réflexion du sol |
+| **Sol : hauteur des oreilles** | 0,2 … 10 m (1,5 m) | Hauteur des oreilles au-dessus du sol |
+| **Plafond : niveau** | −60 (coupé, défaut) … 0 dB | Coefficient de réflexion du plafond |
+| **Plafond : hauteur au-dessus des oreilles** | 0,2 … 10 m (1,5 m) | Distance oreilles → plafond |
 | **Rotation scène** | −180° … +180° | Fait tourner toutes les sources ensemble |
 | **Master** | −60 … +12 dB | Gain de sortie |
 
-Niveau : une source seule placée devant a un gain d'environ 0 dB. Sur le côté, l'oreille
+### Distance et réflexions
+
+Chaque source donne jusqu'à trois trajets, chacun rendu avec la HRTF de sa propre direction :
+
+- **son direct** : gain en 1/r, 0 dB à 3 m (+6 dB à 1,5 m, −6 dB à 6 m) ;
+- **réflexion du sol** : source image symétrique par rapport au sol, arrivant d'en dessous,
+  avec le retard (r′ − r) / c (c = 343 m/s), le gain 1/r′ et le coefficient du sol ;
+- **réflexion du plafond** : idem par rapport au plafond, arrivant d'au-dessus.
+
+Exemple : source devant à 3 m, oreilles à 1,5 m du sol → réflexion du sol à 4,24 m,
+3,6 ms après le direct, −3 dB (1/r) plus le niveau du sol. Le son direct n'est pas retardé
+selon la distance (pas de décalage temporel entre sources) ; seuls les écarts direct /
+réflexions en dépendent. Un changement de distance ou de hauteur est fondu enchaîné, sans
+effet Doppler.
+
+Niveau : une source seule placée devant à 3 m, sans réflexion, a un gain d'environ 0 dB. Sur le côté, l'oreille
 proche reçoit jusqu'à +6 dB environ (effet de tête normal) ; avec beaucoup de canaux
 simultanés, baissez le **Master** si la sortie sature.
 
@@ -117,7 +140,7 @@ la ligne à retard, partie fractionnaire du retard intégrée au filtre (sinus c
 à 16 points), convolution directe vectorisée. Quand une source bouge, l'ancien et le
 nouveau couple retard/filtre sont fondus enchaînés en 5 ms.
 
-Latence déclarée à l'hôte : 7 échantillons. Charge : environ 40 fois plus rapide que le
+Latence déclarée à l'hôte : 7 échantillons. Queue de réverbération déclarée : 0,3 s (réflexions). Charge : environ 40 fois plus rapide que le
 temps réel pour 8 canaux à 48 kHz sur un seul cœur.
 
 ## Outils en ligne de commande
@@ -138,6 +161,9 @@ Options de `BinauralRender` :
 | `--layout pair\|centre\|pairs\|bus` | Disposition par défaut (voir le tableau plus haut) |
 | `--az a1,a2,…` / `--el e1,e2,…` | Azimuts / élévations en degrés, canal par canal |
 | `--gain g1,g2,…` | Gains par source en dB |
+| `--dist d1,d2,…` | Distances en mètres |
+| `--floor dB,hauteur` / `--floor off` | Réflexion du sol : niveau, hauteur des oreilles |
+| `--ceiling dB,hauteur` / `--ceiling off` | Réflexion du plafond : niveau, hauteur au-dessus des oreilles |
 | `--rotation deg` / `--master dB` | Rotation de la scène / gain de sortie |
 | `--sofa fichier.sofa` | Autre HRTF que le KU100 |
 | `--float` | Sortie en 32 bits flottants (sinon 24 bits, normalisé à −1 dBFS en cas de saturation) |

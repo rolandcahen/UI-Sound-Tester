@@ -159,8 +159,9 @@ void SpaceView::paint (juce::Graphics& g)
         const float el = proc.apvts.getRawParameterValue (ParamID::el (dragging))->load();
         g.setColour (textCol);
         g.setFont (juce::FontOptions (12.0f));
+        const float dist = proc.apvts.getRawParameterValue (ParamID::dist (dragging))->load();
         g.drawText ("Source " + juce::String (dragging + 1) + "   az " + juce::String (az, 1) + T ("\xc2\xb0   \xc3\xa9l ")
-                      + juce::String (el, 1) + T ("\xc2\xb0"),
+                      + juce::String (el, 1) + T ("\xc2\xb0   ") + juce::String (dist, 2) + " m",
                     getLocalBounds().removeFromBottom (16), juce::Justification::centredLeft);
     }
 }
@@ -215,6 +216,24 @@ void SpaceView::mouseDoubleClick (const juce::MouseEvent& e)
     repaint();
 }
 
+void SpaceView::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+{
+    // Molette sur une source : distance
+    const int i = hitSource (e.position);
+    if (i < 0) return;
+    if (auto* p = proc.apvts.getParameter (ParamID::dist (i)))
+    {
+        const float d = proc.apvts.getRawParameterValue (ParamID::dist (i))->load();
+        const float nd = juce::jlimit (0.5f, 30.0f, d * std::pow (2.0f, w.deltaY * (w.isReversed ? -1.0f : 1.0f)));
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (nd));
+        p->endChangeGesture();
+    }
+    selected = i;
+    if (onSelect) onSelect (i);
+    repaint();
+}
+
 //==============================================================================
 SourceRow::SourceRow (BinauraliserProcessor& p, int i) : proc (p), index (i)
 {
@@ -223,16 +242,18 @@ SourceRow::SourceRow (BinauraliserProcessor& p, int i) : proc (p), index (i)
     name.setColour (juce::Label::textColourId, sourceColour (i));
     refreshName();
 
-    for (auto* s : { &az, &el, &gain })
+    for (auto* s : { &az, &el, &dist, &gain })
     {
         s->setSliderStyle (juce::Slider::LinearHorizontal);
-        s->setTextBoxStyle (juce::Slider::TextBoxRight, false, 62, 20);
+        s->setTextBoxStyle (juce::Slider::TextBoxRight, false, 56, 20);
         s->setColour (juce::Slider::trackColourId, sourceColour (i).withAlpha (0.6f));
         addAndMakeVisible (*s);
     }
     azAtt   = std::make_unique<Att> (proc.apvts, ParamID::az (i), az);
     elAtt   = std::make_unique<Att> (proc.apvts, ParamID::el (i), el);
+    distAtt = std::make_unique<Att> (proc.apvts, ParamID::dist (i), dist);
     gainAtt = std::make_unique<Att> (proc.apvts, ParamID::gain (i), gain);
+    dist.setDoubleClickReturnValue (true, (double) referenceDistance);
     az.setDoubleClickReturnValue (true, 0.0);
     el.setDoubleClickReturnValue (true, 0.0);
     gain.setDoubleClickReturnValue (true, 0.0);
@@ -252,10 +273,11 @@ void SourceRow::paint (juce::Graphics& g)
 void SourceRow::resized()
 {
     auto r = getLocalBounds().reduced (4, 2);
-    name.setBounds (r.removeFromLeft (56));
+    name.setBounds (r.removeFromLeft (44));
     const int w = r.getWidth();
-    az.setBounds (r.removeFromLeft (w * 40 / 100));
-    el.setBounds (r.removeFromLeft (w * 32 / 100));
+    az.setBounds (r.removeFromLeft (w * 32 / 100));
+    el.setBounds (r.removeFromLeft (w * 24 / 100));
+    dist.setBounds (r.removeFromLeft (w * 23 / 100));
     gain.setBounds (r);
 }
 
@@ -288,7 +310,12 @@ BinauraliserEditor::BinauraliserEditor (BinauraliserProcessor& p)
     setupLabel (masterLabel, "Master");
     setupLabel (headerAz, T ("Azimut (+ = gauche)"));
     setupLabel (headerEl, T ("\xc3\x89l\xc3\xa9vation"));
+    setupLabel (headerDist, "Distance");
     setupLabel (headerGain, "Gain");
+    setupLabel (floorLabel, T ("R\xc3\xa9" "flexion sol"));
+    setupLabel (ceilLabel, T ("R\xc3\xa9" "flexion plafond"));
+    setupLabel (floorHLabel, T ("hauteur des oreilles"));
+    setupLabel (ceilHLabel, T ("au-dessus des oreilles"));
     setupLabel (hrtfName, {});
     hrtfName.setColour (juce::Label::textColourId, accent);
 
@@ -311,6 +338,22 @@ BinauraliserEditor::BinauraliserEditor (BinauraliserProcessor& p)
     defaultHrtfBtn.onClick = [this] { proc.useBuiltInHrtf(); status.setText (T ("HRTF par d\xc3\xa9" "faut"), juce::dontSendNotification); };
     addAndMakeVisible (defaultHrtfBtn);
 
+    for (auto* s : { &floorGainSlider, &floorHeightSlider, &ceilGainSlider, &ceilHeightSlider })
+    {
+        s->setSliderStyle (juce::Slider::LinearHorizontal);
+        s->setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 20);
+        addAndMakeVisible (*s);
+    }
+    using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
+    floorGainAtt   = std::make_unique<SA> (proc.apvts, ParamID::floorGain,   floorGainSlider);
+    floorHeightAtt = std::make_unique<SA> (proc.apvts, ParamID::floorHeight, floorHeightSlider);
+    ceilGainAtt    = std::make_unique<SA> (proc.apvts, ParamID::ceilGain,    ceilGainSlider);
+    ceilHeightAtt  = std::make_unique<SA> (proc.apvts, ParamID::ceilHeight,  ceilHeightSlider);
+    floorGainSlider.setDoubleClickReturnValue (true, -6.0);
+    ceilGainSlider.setDoubleClickReturnValue (true, -60.0);
+    floorHeightSlider.setDoubleClickReturnValue (true, 1.5);
+    ceilHeightSlider.setDoubleClickReturnValue (true, 1.5);
+
     for (auto* s : { &rotSlider, &masterSlider })
     {
         s->setSliderStyle (juce::Slider::LinearHorizontal);
@@ -323,15 +366,15 @@ BinauraliserEditor::BinauraliserEditor (BinauraliserProcessor& p)
 
     status.setColour (juce::Label::textColourId, textCol.withAlpha (0.6f));
     status.setFont (juce::FontOptions (12.0f));
-    status.setText (T ("Glisser une source : azimut. Alt/Cmd + glisser : azimut + \xc3\xa9l\xc3\xa9vation. Double-clic : retour \xc3\xa0 l'horizon."),
+    status.setText (T ("Glisser une source : azimut. Alt/Cmd + glisser : + \xc3\xa9l\xc3\xa9vation. Molette : distance. Double-clic : retour \xc3\xa0 l'horizon."),
                     juce::dontSendNotification);
     addAndMakeVisible (status);
 
     hrtfName.setText (proc.getHrtfName(), juce::dontSendNotification);
     rebuildRows();
     setResizable (true, true);
-    setResizeLimits (880, 640, 1800, 1200);
-    setSize (1000, 700);
+    setResizeLimits (940, 700, 1900, 1300);
+    setSize (1060, 760);
     startTimerHz (30);
 }
 
@@ -413,12 +456,25 @@ void BinauraliserEditor::resized()
     status.setBounds (r.removeFromBottom (20));
     r.removeFromBottom (4);
 
-    const int side = juce::jmin (r.getHeight(), r.getWidth() / 2);
+    const int side = juce::jmin (r.getHeight(), r.getWidth() * 44 / 100);
     space.setBounds (r.removeFromLeft (side));
     r.removeFromLeft (12);
 
-    // Rotation de scène et master sous la liste des sources
-    auto bottom = r.removeFromBottom (64);
+    // Réflexions, rotation de scène et master sous la liste des sources
+    auto bottom = r.removeFromBottom (124);
+    auto reflLine = [&] (juce::Label& l, juce::Slider& level, juce::Label& hl, juce::Slider& height)
+    {
+        auto line = bottom.removeFromTop (30).reduced (0, 3);
+        l.setBounds (line.removeFromLeft (120));
+        const int w = line.getWidth();
+        level.setBounds (line.removeFromLeft (w * 34 / 100));
+        line.removeFromLeft (10);
+        hl.setBounds (line.removeFromLeft (124));
+        height.setBounds (line);
+    };
+    reflLine (floorLabel, floorGainSlider, floorHLabel, floorHeightSlider);
+    reflLine (ceilLabel, ceilGainSlider, ceilHLabel, ceilHeightSlider);
+    bottom.removeFromTop (4);
     auto rl = bottom.removeFromTop (30).reduced (0, 3);
     rotLabel.setBounds (rl.removeFromLeft (120));
     rotSlider.setBounds (rl);
@@ -428,10 +484,11 @@ void BinauraliserEditor::resized()
     r.removeFromBottom (8);
 
     auto header = r.removeFromTop (20);
-    header.removeFromLeft (60);
+    header.removeFromLeft (48);
     const int w = header.getWidth();
-    headerAz.setBounds (header.removeFromLeft (w * 40 / 100));
-    headerEl.setBounds (header.removeFromLeft (w * 32 / 100));
+    headerAz.setBounds (header.removeFromLeft (w * 32 / 100));
+    headerEl.setBounds (header.removeFromLeft (w * 24 / 100));
+    headerDist.setBounds (header.removeFromLeft (w * 23 / 100));
     headerGain.setBounds (header);
 
     const int rowH = juce::jlimit (20, 34, rows.isEmpty() ? 30 : r.getHeight() / rows.size());

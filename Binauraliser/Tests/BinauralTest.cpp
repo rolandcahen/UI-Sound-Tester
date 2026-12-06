@@ -30,7 +30,9 @@ static int lagOf (const float* a, const float* b, int n, int maxLag)
 }
 
 // Réponse impulsionnelle binaurale d'une source mono placée en (az, el)
-static void impulse (double sr, float az, float el, juce::AudioBuffer<float>& out)
+static void impulse (double sr, float az, float el, juce::AudioBuffer<float>& out,
+                     float dist = 3.0f, float floorDb = -60.0f, float floorH = 1.5f, float ceilDb = -60.0f, float ceilH = 1.5f,
+                     int len = 1024)
 {
     BinauraliserProcessor p;
     juce::AudioProcessor::BusesLayout l;
@@ -40,7 +42,12 @@ static void impulse (double sr, float az, float el, juce::AudioBuffer<float>& ou
     p.prepareToPlay (sr, 512);
     setParam (p, "az1", az);
     setParam (p, "el1", el);
-    juce::AudioBuffer<float> buf (2, 1024);
+    setParam (p, "dist1", dist);
+    setParam (p, "floorGain", floorDb);
+    setParam (p, "floorHeight", floorH);
+    setParam (p, "ceilGain", ceilDb);
+    setParam (p, "ceilHeight", ceilH);
+    juce::AudioBuffer<float> buf (2, len);
     buf.clear();
     buf.setSample (0, 0, 1.0f);
     juce::MidiBuffer midi;
@@ -90,6 +97,53 @@ int main()
         check (std::abs (10.0 * std::log10 (eL3 / eR3)) < 1.5, "source frontale : equilibre L/R ("
                                                                 + juce::String (10.0 * std::log10 (eL3 / eR3), 2) + " dB)" + tag);
         check (std::abs (10.0 * std::log10 (0.5 * (eL3 + eR3))) < 1.0, "source frontale : gain ~0 dB" + tag);
+    }
+
+    // 2b. Distance et premières réflexions (48 kHz)
+    {
+        juce::AudioBuffer<float> a, b;
+        impulse (48000.0, 0.0f, 0.0f, a, 3.0f);
+        impulse (48000.0, 0.0f, 0.0f, b, 1.5f);
+        const double ea = energy (a.getReadPointer (0), 1024), eb = energy (b.getReadPointer (0), 1024);
+        check (std::abs (10.0 * std::log10 (eb / ea) - 6.02) < 0.1, "distance 1,5 m au lieu de 3 m : +"
+                                                                    + juce::String (10.0 * std::log10 (eb / ea), 2) + " dB (loi en 1/r)");
+
+        // Source devant à 3 m, oreilles à 1,5 m du sol, sol à 0 dB : image à sqrt(3² + 3²) = 4,243 m
+        const int n = 4096;
+        juce::AudioBuffer<float> d, f, c;
+        impulse (48000.0, 0.0f, 0.0f, d, 3.0f, -60.0f, 1.5f, -60.0f, 1.5f, n);
+        impulse (48000.0, 0.0f, 0.0f, f, 3.0f, 0.0f, 1.5f, -60.0f, 1.5f, n);
+        impulse (48000.0, 0.0f, 0.0f, c, 3.0f, -60.0f, 1.5f, -6.0f, 1.0f, n);
+        juce::AudioBuffer<float> rf (2, n), rc (2, n);
+        for (int e = 0; e < 2; ++e)
+        {
+            rf.copyFrom (e, 0, f, e, 0, n); rf.addFrom (e, 0, d, e, 0, n, -1.0f);
+            rc.copyFrom (e, 0, c, e, 0, n); rc.addFrom (e, 0, d, e, 0, n, -1.0f);
+        }
+        auto onset = [] (const float* x, int len) { float pk = 0; for (int i = 0; i < len; ++i) pk = juce::jmax (pk, std::abs (x[i]));
+                                                    for (int i = 0; i < len; ++i) if (std::abs (x[i]) > 0.3f * pk) return i; return -1; };
+        const double rImgF = std::sqrt (9.0 + 9.0);
+        const int expF = (int) std::lround ((rImgF - 3.0) / 343.0 * 48000.0);
+        const int gotF = onset (rf.getReadPointer (0), n) - onset (d.getReadPointer (0), n);
+        check (std::abs (gotF - expF) <= 3, "reflexion du sol : retard " + juce::String (gotF) + " ech. (attendu ~" + juce::String (expF) + ")");
+        const double ratioF = 10.0 * std::log10 ((energy (rf.getReadPointer (0), n) + energy (rf.getReadPointer (1), n))
+                                                / (energy (d.getReadPointer (0), n) + energy (d.getReadPointer (1), n)));
+        check (ratioF < -1.0 && ratioF > -10.0, "reflexion du sol : niveau " + juce::String (ratioF, 1) + " dB par rapport au direct (1/r : "
+                                                  + juce::String (20.0 * std::log10 (3.0 / rImgF), 1) + " dB + filtrage HRTF en elevation)");
+
+        // Plafond 1 m au-dessus des oreilles, -6 dB : image à 2 m de haut -> sqrt(9 + 4)
+        const double rImgC = std::sqrt (9.0 + 4.0);
+        const int expC = (int) std::lround ((rImgC - 3.0) / 343.0 * 48000.0);
+        const int gotC = onset (rc.getReadPointer (0), n) - onset (d.getReadPointer (0), n);
+        check (std::abs (gotC - expC) <= 3, "reflexion du plafond : retard " + juce::String (gotC) + " ech. (attendu ~" + juce::String (expC) + ")");
+
+        juce::AudioBuffer<float> both;
+        impulse (48000.0, 0.0f, 0.0f, both, 3.0f, 0.0f, 1.5f, -6.0f, 1.0f, n);
+        double diff = 0;
+        for (int e = 0; e < 2; ++e)
+            for (int i = 0; i < n; ++i)
+                diff = juce::jmax (diff, (double) std::abs (both.getSample (e, i) - (d.getSample (e, i) + rf.getSample (e, i) + rc.getSample (e, i))));
+        check (diff < 1.0e-4, "sol + plafond = somme des deux reflexions (pas de 2e reflexion)");
     }
 
     // 3. Disposition par défaut pour 8 canaux discrets (cercle, paire avant, sens horaire)
@@ -172,7 +226,7 @@ int main()
 
         if (auto* ed = r.createEditor())
         {
-            ed->setSize (1000, 700);
+            ed->setSize (1060, 760);
             r.setStateInformation (mb.getData(), (int) mb.getSize());
             auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
             juce::File f (juce::File::getCurrentWorkingDirectory().getChildFile ("editor.png"));

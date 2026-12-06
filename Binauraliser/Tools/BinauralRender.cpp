@@ -7,6 +7,9 @@
 //   --az  a1,a2,...                  azimuts en degrés (+ = gauche), remplacent la disposition
 //   --el  e1,e2,...                  élévations en degrés
 //   --gain g1,g2,...                 gains par source en dB
+//   --dist d1,d2,...                 distances en mètres (défaut 3 m)
+//   --floor dB,hauteur               réflexion du sol : niveau, hauteur des oreilles (m) ; --floor off
+//   --ceiling dB,hauteur             réflexion du plafond : niveau, hauteur au-dessus des oreilles (m)
 //   --rotation deg                   rotation de toute la scène
 //   --master dB                      gain de sortie
 //   --sofa fichier.sofa              autre HRTF que le KU100 par défaut
@@ -95,12 +98,24 @@ int main (int argc, char** argv)
     else if (lay == "bus") mode = bn::Layout::busFormat;
     p.applyLayout (mode, nCh);
 
-    const auto az = parseList (opt ("--az")), el = parseList (opt ("--el")), gn = parseList (opt ("--gain"));
+    const auto az = parseList (opt ("--az")), el = parseList (opt ("--el")), gn = parseList (opt ("--gain")), ds = parseList (opt ("--dist"));
+    auto surface = [&] (const char* name, const char* gainId, const char* heightId)
+    {
+        const auto v = opt (name);
+        if (v.isEmpty()) return;
+        if (v == "off") { setParam (p, gainId, -60.0f); return; }
+        const auto l = parseList (v);
+        if (l.size() > 0) setParam (p, gainId, l[0]);
+        if (l.size() > 1) setParam (p, heightId, l[1]);
+    };
+    surface ("--floor", "floorGain", "floorHeight");
+    surface ("--ceiling", "ceilGain", "ceilHeight");
     for (int i = 0; i < nCh; ++i)
     {
         if (i < az.size()) setParam (p, "az" + juce::String (i + 1), az[i]);
         if (i < el.size()) setParam (p, "el" + juce::String (i + 1), el[i]);
         if (i < gn.size()) setParam (p, "gain" + juce::String (i + 1), gn[i]);
+        if (i < ds.size()) setParam (p, "dist" + juce::String (i + 1), ds[i]);
     }
     if (auto r = opt ("--rotation"); r.isNotEmpty()) setParam (p, "rotation", r.getFloatValue());
     if (auto m = opt ("--master"); m.isNotEmpty())   setParam (p, "master", m.getFloatValue());
@@ -108,13 +123,17 @@ int main (int argc, char** argv)
 
     std::printf ("%s : %d canaux, %.1f kHz, %.2f s\nHRTF : %s\n", inFile.getFileName().toRawUTF8(), nCh, sr / 1000.0,
                  len / sr, p.getHrtfName().toRawUTF8());
+    std::printf ("Sol : %.1f dB, oreilles a %.2f m   Plafond : %.1f dB, %.2f m au-dessus des oreilles\n",
+                 p.apvts.getRawParameterValue ("floorGain")->load(), p.apvts.getRawParameterValue ("floorHeight")->load(),
+                 p.apvts.getRawParameterValue ("ceilGain")->load(), p.apvts.getRawParameterValue ("ceilHeight")->load());
     for (int i = 0; i < nCh; ++i)
-        std::printf ("  source %2d : az %7.1f   el %5.1f   gain %5.1f dB\n", i + 1,
+        std::printf ("  source %2d : az %7.1f   el %5.1f   dist %5.2f m   gain %5.1f dB\n", i + 1,
                      p.apvts.getRawParameterValue ("az" + juce::String (i + 1))->load(),
                      p.apvts.getRawParameterValue ("el" + juce::String (i + 1))->load(),
+                     p.apvts.getRawParameterValue ("dist" + juce::String (i + 1))->load(),
                      p.apvts.getRawParameterValue ("gain" + juce::String (i + 1))->load());
 
-    const int tail = (int) (sr * 0.01);
+    const int tail = (int) (sr * 0.3);
     const int total = len + tail;
     juce::AudioBuffer<float> out (2, total);
     juce::AudioBuffer<float> buf (juce::jmax (2, nCh), block);
